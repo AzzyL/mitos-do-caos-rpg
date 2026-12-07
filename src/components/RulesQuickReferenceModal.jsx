@@ -173,35 +173,51 @@ export default function RulesQuickReferenceModal({ isOpen, onClose }) {
           {activeTab === 'atuacoes' && (
             <div className="space-y-4">
               <p className="text-slate-400 text-xs">
-                Em <em>Mitos do Caos</em>, as Atuações representam as áreas de especialização do personagem, fornecendo habilidades inatas e determinando as taxas de crescimento de Vida e Equilíbrio.
+                Em <em>Mitos do Caos</em>, as Atuações representam as áreas de especialização do personagem, fornecendo uma <strong>Passiva</strong>, opções de escolha nos <strong>Níveis 1, 3 e 6</strong> e determinando as taxas de crescimento de Vida e Equilíbrio.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {sistemaData.atuacoes.map(at => (
-                  <div key={at.id} className="bg-[#171424] border border-purple-900/40 rounded-2xl p-4 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
+                  <div key={at.id} className="bg-[#171424] border border-purple-900/40 rounded-2xl p-4 flex flex-col justify-between space-y-3">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
                         <h4 className="font-cinzel text-base font-bold text-purple-200">
                           {at.nome}
                         </h4>
                       </div>
-                      <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+                      <p className="text-xs text-slate-300 leading-relaxed">
                         {at.perfil}
                       </p>
 
-                      {/* Habilidade Inata */}
-                      <div className="bg-[#120f1d] border border-purple-900/30 rounded-xl p-3 mb-3">
-                        <div className="flex items-center justify-between mb-1">
-                          <strong className="font-cinzel text-xs text-yellow-300">
-                            {at.habilidade_inata.nome}
+                      {/* Passiva */}
+                      {at.passiva && (
+                        <div className="bg-purple-950/30 border border-purple-700/40 rounded-xl p-3">
+                          <strong className="font-cinzel text-[11px] text-purple-300 uppercase tracking-wider block mb-1">
+                            Passiva
                           </strong>
-                          <span className="text-[10px] font-mono text-purple-400">
-                            {at.habilidade_inata.custo}
-                          </span>
+                          <p className="text-[11px] text-slate-200 leading-relaxed">
+                            {at.passiva.descricao}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-slate-300 leading-relaxed">
-                          {at.habilidade_inata.descricao}
-                        </p>
+                      )}
+
+                      {/* Habilidades por Nível (opções de escolha) */}
+                      <div className="space-y-2">
+                        {(at.habilidades || [at.habilidade_inata]).map((hab, hIdx) => (
+                          <div key={hIdx} className="bg-[#120f1d] border border-purple-900/30 rounded-xl p-2.5">
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <strong className="font-cinzel text-xs text-yellow-300">
+                                {hab.nome}
+                              </strong>
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/40">
+                                Nv {hab.nivel || 1}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-300 leading-relaxed">
+                              {hab.descricao}
+                            </p>
+                          </div>
+                        ))}
                       </div>
                     </div>
 
@@ -273,7 +289,13 @@ export default function RulesQuickReferenceModal({ isOpen, onClose }) {
                 <div className="bg-[#171424] border border-purple-900/30 rounded-xl p-3.5">
                   <strong className="text-white text-xs block mb-1">Gasto de Akasha</strong>
                   <p className="text-slate-400 text-[11px] leading-relaxed">
-                    Gasta 1 ponto de Akasha para utilizar o Grau de Desenvolvimento (atributo) ou Conhecimento (perícia) de um aliado presente durante a cena.
+                    Gasta <strong>2 pontos de Akasha</strong> para utilizar o Grau de Desenvolvimento (atributo) ou Conhecimento (perícia) de um aliado presente durante a cena.
+                  </p>
+                </div>
+                <div className="bg-[#171424] border border-purple-900/30 rounded-xl p-3.5">
+                  <strong className="text-white text-xs block mb-1">Manutenção de Servos</strong>
+                  <p className="text-slate-400 text-[11px] leading-relaxed">
+                    Para manter um servo em campo, é necessário gastar <strong>2 Pontos de Equilíbrio por rodada</strong> (requer Caixa de Pandora). Atuações normais podem ter até 2 servos; Versado até 6.
                   </p>
                 </div>
               </div>

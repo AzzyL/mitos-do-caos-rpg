@@ -239,19 +239,35 @@ export function getAutomatedAtuacaoAbilities(atuacaoId, level = 1, currentAbilit
       };
     }
 
-    if (idx === 0 && config.habilidade_inata) {
-      return {
-        nome: config.habilidade_inata.nome,
-        descricao: config.habilidade_inata.descricao,
-        custo: config.habilidade_inata.custo,
-        nivelRequerido: 1,
-        desbloqueado: true
-      };
+    const matchingPowers = (config.habilidades || []).filter(h => h.nivel === s.nivelRequerido);
+    const existing = currentAbilities[idx];
+
+    if (existing && existing.nome && !existing.nome.startsWith("Bloqueado")) {
+      const matched = matchingPowers.find(p => p.nome === existing.nome);
+      if (matched) {
+        return {
+          nome: matched.nome,
+          descricao: matched.descricao,
+          custo: matched.custo,
+          nivelRequerido: s.nivelRequerido,
+          desbloqueado: true
+        };
+      }
+      // Preserve custom user edits only if not an outdated default placeholder
+      if (!existing.nome.startsWith("Aprofundamento") && !existing.nome.startsWith("Especialização")) {
+        return { ...existing, nivelRequerido: s.nivelRequerido, desbloqueado: true };
+      }
     }
 
-    const existing = currentAbilities[idx];
-    if (existing && existing.nome && !existing.nome.startsWith("Bloqueado")) {
-      return { ...existing, nivelRequerido: s.nivelRequerido, desbloqueado: true };
+    const power = matchingPowers[0] || (idx === 0 ? config.habilidade_inata : null);
+    if (power) {
+      return {
+        nome: power.nome,
+        descricao: power.descricao,
+        custo: power.custo,
+        nivelRequerido: s.nivelRequerido,
+        desbloqueado: true
+      };
     }
 
     return {
@@ -330,6 +346,15 @@ export function calculateMaxAkasha(character) {
   let maxAkasha = 2 + Math.floor(level / 2);
 
   if (character.runasEquipadas?.alma === 'thaan') {
+    maxAkasha += 2;
+  }
+
+  // Pilar (Nv 1 - Ampliar): Aumenta o máximo de Akasha em 2
+  if (
+    (character.atuacao || '').toLowerCase() === 'pilar' &&
+    Array.isArray(character.habilidadesAtuacao) &&
+    character.habilidadesAtuacao.some(h => h.nome === 'Ampliar')
+  ) {
     maxAkasha += 2;
   }
 

@@ -46,6 +46,7 @@
       "D4": 2
     },
     "akasha_inicial": 2,
+    "akasha_custo_uso": 2,
     "pontos_caos_inicial": 1,
     "karma_atual_inicial": "Neutro",
     "equipamento_inicial": {
@@ -187,12 +188,54 @@
     {
       "id": "celere",
       "nome": "Célere",
-      "perfil": "Combatente veloz feito para estar sempre de prontidão.",
+      "perfil": "Feito para quem gosta de estar sempre de prontidão.",
+      "passiva": {
+        "nome": "Passiva",
+        "descricao": "Se estiver usando uma arma ou um escudo, ganha bônus dobrado."
+      },
       "habilidade_inata": {
         "nome": "Intervir",
-        "descricao": "Uma vez por cena, ganha um turno adicional no começo da iniciativa. Nesse turno extra, recebe +1D6 de dano em seus ataques.",
+        "descricao": "Uma vez por cena ganha um turno adicional no começo da iniciativa e nessa rodada causa +5 de dano.",
         "custo": "1x por cena"
       },
+      "habilidades": [
+        {
+          "nivel": 1,
+          "nome": "Intervir",
+          "descricao": "Uma vez por cena ganha um turno adicional no começo da iniciativa e nessa rodada causa +5 de dano.",
+          "custo": "1x por cena"
+        },
+        {
+          "nivel": 1,
+          "nome": "Reagir",
+          "descricao": "Recebe uma segunda reação por rodada, aumentando o conhecimento de Destreza ou Resistência em um passo, podendo conjurar uma magia com essa reação.",
+          "custo": "Passivo / Reação"
+        },
+        {
+          "nivel": 3,
+          "nome": "Pugilista",
+          "descricao": "Quando acerta um ataque em um inimigo em curto alcance ou corpo a corpo, pode atacar uma segunda vez, aumentando o dano do segundo ataque em 5.",
+          "custo": "Ao acertar ataque"
+        },
+        {
+          "nivel": 3,
+          "nome": "Bastião",
+          "descricao": "Enquanto estiver na linha de frente, todos os personagens atrás de você recebem aumento em um passo em conhecimento de Destreza ou Resistência.",
+          "custo": "Passivo (Linha de Frente)"
+        },
+        {
+          "nivel": 6,
+          "nome": "Brutal",
+          "descricao": "Seus ataques corpo a corpo e de curta distância causam sangramento cumulativo, dando 2 de dano por rodada. Acertar um inimigo sangrando causa +5 de dano.",
+          "custo": "Passivo (No Ataque)"
+        },
+        {
+          "nivel": 6,
+          "nome": "Provocar",
+          "descricao": "Ao acertar um ataque, faz com que o alvo não possa atacar outra pessoa a não ser você, perdendo 2 passos em dados de ataque em outras pessoas. Ataques do alvo em você são reduzidos pela metade.",
+          "custo": "Ao acertar ataque"
+        }
+      ],
       "formulas": {
         "vida": {
           "inicial": "12 + vit_max",
@@ -213,12 +256,54 @@
     {
       "id": "idealizador",
       "nome": "Idealizador",
-      "perfil": "Estrategista focado em aprender com os erros e planejar ações.",
+      "perfil": "Feito para quem gosta de aprender com os erros.",
+      "passiva": {
+        "nome": "Passiva",
+        "descricao": "Testes simples de Mente (DT 7 para baixo) não precisam rolar dados."
+      },
       "habilidade_inata": {
         "nome": "Estoque",
-        "descricao": "A cada falha em testes, pode acumular 1D6 para usar em rolagens futuras, com um máximo de 4 acúmulos.",
-        "custo": "Passivo / Reativo (máx 4D6)"
+        "descricao": "A cada falha em testes, pode acumular +2 para usar no futuro, com um máximo de 5 acúmulos, podendo usar todo o bônus ou somente uma parte dele.",
+        "custo": "Passivo / Reativo (máx +10)"
       },
+      "habilidades": [
+        {
+          "nivel": 1,
+          "nome": "Estoque",
+          "descricao": "A cada falha em testes, pode acumular +2 para usar no futuro, com um máximo de 5 acúmulos, podendo usar todo o bônus ou somente uma parte dele.",
+          "custo": "Passivo / Reativo (máx 5 acúmulos)"
+        },
+        {
+          "nivel": 1,
+          "nome": "Corrigir",
+          "descricao": "Uma vez por cena, ao falhar ou ver alguém falhar em um teste, pode rolar novamente o teste ou fazer quem errou rolar. Ao rolar novamente, recebe +2 no teste.",
+          "custo": "1x por cena"
+        },
+        {
+          "nivel": 3,
+          "nome": "Avaliar",
+          "descricao": "Pode analisar o local, largando mão de 4 pontos do estoque para descobrir a DT de até 2 pontos de interesse. Além disso descobre se existe algo escondido neles.",
+          "custo": "4 pontos do Estoque"
+        },
+        {
+          "nivel": 3,
+          "nome": "Investigar",
+          "descricao": "Em cena de investigação, as DTs para testes são reduzidas em 2. Além disso testes envolvendo investigação têm seus dados de conhecimento aumentados em um passo.",
+          "custo": "Passivo (Investigação)"
+        },
+        {
+          "nivel": 6,
+          "nome": "Especialista",
+          "descricao": "Escolha uma das seguintes especialidades: Médico, Psicólogo ou Armeiro. Poderá usar o estoque para Curar, restaurar Equilíbrio ou causar Dano respectivamente, mas somente para a especialidade escolhida.",
+          "custo": "Gasto de Estoque"
+        },
+        {
+          "nivel": 6,
+          "nome": "Professor",
+          "descricao": "Pode com uma ação padrão, aumentar o dado de conhecimento de uma pessoa em um passo, para um teste, uma vez por cena. Caso a pessoa passe no teste, você recebe 2 de Equilíbrio atual adicional.",
+          "custo": "1 Ação Padrão (1x por cena)"
+        }
+      ],
       "formulas": {
         "vida": {
           "inicial": "8 + vit_max",
@@ -239,12 +324,54 @@
     {
       "id": "pilar",
       "nome": "Pilar",
-      "perfil": "Protetor altruísta focado em fortalecer e sustentar seus aliados.",
-      "habilidade_inata": {
-        "nome": "Vínculo",
-        "descricao": "Se um aliado gastar 1 ponto de Akasha para usar seu Grau de Desenvolvimento ou Conhecimento, aumenta o dado compartilhado em 1 passo. Limitado a um personagem por cena.",
-        "custo": "Passivo / 1 aliado por cena"
+      "perfil": "Feito para quem gosta de ajudar os aliados.",
+      "passiva": {
+        "nome": "Passiva",
+        "descricao": "Permite gastar pontos de Akasha para emprestar ao invés de só pegar emprestado."
       },
+      "habilidade_inata": {
+        "nome": "Ampliar",
+        "descricao": "Aumenta o máximo de Akasha em 2. Além disso, quando usa os pontos de Akasha para emprestar ou pegar emprestado, têm seu custo reduzido em 1.",
+        "custo": "Passivo"
+      },
+      "habilidades": [
+        {
+          "nivel": 1,
+          "nome": "Ampliar",
+          "descricao": "Aumenta o máximo de Akasha em 2. Além disso, quando usa os pontos de Akasha para emprestar ou pegar emprestado, têm seu custo reduzido em 1.",
+          "custo": "Passivo"
+        },
+        {
+          "nivel": 1,
+          "nome": "Busca",
+          "descricao": "Em uma cena de investigação ou interpessoal, pode gastar ponto de Akasha para receber uma dica ou resposta útil da mente coletiva (Aliados ou Mestre), podendo usá-la como bem entender.",
+          "custo": "Gasto de Akasha"
+        },
+        {
+          "nivel": 3,
+          "nome": "Vínculo",
+          "descricao": "Se você ou um aliado gastar um ponto de Akasha para usar seus dados, aumenta o mesmo em um passo, limitado a um personagem por cena.",
+          "custo": "Passivo / 1 por cena"
+        },
+        {
+          "nivel": 3,
+          "nome": "Regenerar",
+          "descricao": "Se passar em um teste envolvendo o Akasha ou alguém que você tenha emprestado ou pegaram emprestado de você passe em um teste, você recupera 2 pontos de Akasha.",
+          "custo": "Passivo (Ao passar)"
+        },
+        {
+          "nivel": 6,
+          "nome": "Altruísta",
+          "descricao": "Pode gastar X pontos de Akasha para pegar emprestado uma Habilidade de Atuação por uma cena, onde X equivale ao nível da habilidade.",
+          "custo": "X Pontos de Akasha"
+        },
+        {
+          "nivel": 6,
+          "nome": "Egoísta",
+          "descricao": "Pode gastar Akasha para pegar emprestado o elemento de algum aliado e usar durante a rodada, caso faça isso o dano desse elemento aumenta em +5 para ambos.",
+          "custo": "Gasto de Akasha"
+        }
+      ],
       "formulas": {
         "vida": {
           "inicial": "10 + vit_max",
@@ -265,12 +392,54 @@
     {
       "id": "apostador",
       "nome": "Apostador",
-      "perfil": "Oportunista audacioso focado em brincar com a sorte e dobrar as probabilidades.",
+      "perfil": "Feito para quem gosta de brincar com a sorte.",
+      "passiva": {
+        "nome": "Passiva",
+        "descricao": "Tirar dois números iguais recupera a soma de ambos em Vida ou Equilíbrio."
+      },
       "habilidade_inata": {
         "nome": "Roleta",
-        "descricao": "Uma vez por cena, pode converter 1 Dado do Caos rolado de Karma para Mantra ou vice-versa, mantendo o mesmo resultado numérico que caiu na face do D8.",
+        "descricao": "Uma vez por cena, pode converter 1 Dado do Caos de Karma para Mantra ou vice-versa, mantendo o resultado que caiu no D8.",
         "custo": "1x por cena"
       },
+      "habilidades": [
+        {
+          "nivel": 1,
+          "nome": "Roleta",
+          "descricao": "Uma vez por cena, pode converter 1 Dado do Caos de Karma para Mantra ou vice-versa, mantendo o resultado que caiu no D8.",
+          "custo": "1x por cena"
+        },
+        {
+          "nivel": 1,
+          "nome": "Aposta",
+          "descricao": "Escolha um número da sorte; toda vez que rolar esse número em um dado, ativa instantaneamente um Mantra. (Pode ser afetado pelo efeito negativo de Limiar.)",
+          "custo": "Passivo"
+        },
+        {
+          "nivel": 3,
+          "nome": "Sortudo",
+          "descricao": "Sempre que tirar um Mantra o efeito é dobrado, seja turno, vida, equilíbrio, pontos de caos, etc. Karma continua normal.",
+          "custo": "Passivo"
+        },
+        {
+          "nivel": 3,
+          "nome": "Jackpot",
+          "descricao": "Permite uma vez por cena escolher a face de um dos dados rolados. Caso com a escolha consiga dois números iguais, recebe um dado extra para o próximo teste.",
+          "custo": "1x por cena"
+        },
+        {
+          "nivel": 6,
+          "nome": "Dealer",
+          "descricao": "Permite transferir o Karma ou Mantra para outra pessoa, incluindo o inimigo, gastando pontos de Akasha.",
+          "custo": "Gasto de Akasha"
+        },
+        {
+          "nivel": 6,
+          "nome": "Ladrão",
+          "descricao": "Permite gastar 2 pontos de Akasha para conseguir o mesmo efeito de Mantra ou Karma que um aliado conseguiu.",
+          "custo": "2 Pontos de Akasha"
+        }
+      ],
       "formulas": {
         "vida": {
           "inicial": "8 + vit_max",
@@ -291,12 +460,54 @@
     {
       "id": "versado",
       "nome": "Versado",
-      "perfil": "Erudito místico e pesquisador focado em versatilidade cósmica e companheiros familiares.",
-      "habilidade_inata": {
-        "nome": "Companhia",
-        "descricao": "Começa o jogo com um Servo Estável já criado, podendo convocá-lo para a cena como uma ação livre.",
-        "custo": "Ação Livre"
+      "perfil": "Feito para quem gosta de pesquisar e pets.",
+      "passiva": {
+        "nome": "Passiva",
+        "descricao": "Começa com um servo criado, podendo o convocar como ação livre, além disso, permite usar o Akasha em servos, pegando Atributos e Perícias do mesmo."
       },
+      "habilidade_inata": {
+        "nome": "Combo",
+        "descricao": "Permite atacar junto ao servo, somando o dano do servo ao seu dano e adicionando +2.",
+        "custo": "No Ataque"
+      },
+      "habilidades": [
+        {
+          "nivel": 1,
+          "nome": "Combo",
+          "descricao": "Permite atacar junto ao servo, somando o dano do servo ao seu dano e adicionando +2.",
+          "custo": "No Ataque"
+        },
+        {
+          "nivel": 1,
+          "nome": "Comando",
+          "descricao": "Deixar somente o servo atacar em um combate aumenta o dano dele em +5.",
+          "custo": "Em Combate"
+        },
+        {
+          "nivel": 3,
+          "nome": "Dupla",
+          "descricao": "Ganha um servo adicional. Permite ter dois servos convocados ao mesmo tempo em uma cena, recebendo ambos os bônus.",
+          "custo": "Passivo (+1 Servo)"
+        },
+        {
+          "nivel": 3,
+          "nome": "Solidão",
+          "descricao": "Ganha um servo adicional. Quando somente um servo seu estiver ativo, o bônus dele é dobrado e o atributo mais forte dele aumenta em um passo.",
+          "custo": "Passivo (+1 Servo)"
+        },
+        {
+          "nivel": 6,
+          "nome": "Compartilhar",
+          "descricao": "Ganha um servo adicional. Ao utilizar um servo, pessoas adjacentes ao mesmo conseguem aproveitar do bônus que o mesmo proporciona.",
+          "custo": "Passivo (+1 Servo)"
+        },
+        {
+          "nivel": 6,
+          "nome": "Delimitar",
+          "descricao": "Ganha um servo adicional. Cria uma área de comando; dentro dessa área o custo de manter o servo conjurado é reduzido pela metade e a vida dele é dobrada.",
+          "custo": "Passivo (+1 Servo)"
+        }
+      ],
       "formulas": {
         "vida": {
           "inicial": "10 + vit_max",
@@ -1278,5 +1489,16 @@
         "custo": 0
       }
     ]
+  },
+  "servos": {
+    "categorias": [
+      "Atacantes",
+      "Defensores",
+      "Suportes"
+    ],
+    "limite_normal": 2,
+    "limite_versado": 6,
+    "artefato_necessario": "Caixa de Pandora",
+    "custo_manutencao_rodada": "2 Pontos de Equilíbrio"
   }
 }

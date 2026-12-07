@@ -118,10 +118,25 @@ export default function CharacterSheet({
     const atuacaoCfg = getAtuacaoConfig(atuacaoId);
     const caminhoCfg = getCaminhoConfig(caminhoId);
 
-    // 1. Habilidades de Atuação: Nv 1 (Inata), Nv 3 (Adicional 1), Nv 6 (Adicional 2)
-    const atuacaoSlotsCount = nivel >= 6 ? 3 : nivel >= 3 ? 2 : 1;
-    const nextAtuacaoHabs = Array.from({ length: atuacaoSlotsCount }, (_, idx) => {
-      const existing = currentAtuacaoHabs[idx] || { nome: '', descricao: '', custo: '' };
+    // 1. Habilidades de Atuação: Nv 1, Nv 3 e Nv 6 (opções de escolha por nível)
+    const atuacaoLevels = [1, 3, 6].filter(lvl => lvl <= nivel);
+    const nextAtuacaoHabs = atuacaoLevels.map((slotLvl, idx) => {
+      const existing = currentAtuacaoHabs[idx] || {};
+      const matchingPowers = (atuacaoCfg?.habilidades || []).filter(h => h.nivel === slotLvl);
+
+      if (matchingPowers.length > 0) {
+        const matched = existing.nome
+          ? matchingPowers.find(p => p.nome === existing.nome)
+          : null;
+        const chosen = matched || matchingPowers[0];
+        return {
+          nome: chosen.nome,
+          descricao: chosen.descricao,
+          custo: chosen.custo,
+          nivelDesbloqueio: slotLvl
+        };
+      }
+
       if (idx === 0 && atuacaoCfg?.habilidade_inata) {
         return {
           nome: atuacaoCfg.habilidade_inata.nome,
@@ -130,9 +145,12 @@ export default function CharacterSheet({
           nivelDesbloqueio: 1
         };
       }
+
       return {
-        ...existing,
-        nivelDesbloqueio: idx === 1 ? 3 : 6
+        nome: existing.nome || '',
+        descricao: existing.descricao || '',
+        custo: existing.custo || '',
+        nivelDesbloqueio: slotLvl
       };
     });
 
@@ -188,7 +206,7 @@ export default function CharacterSheet({
       newAtuacaoId,
       character.caminho,
       nivelAtual,
-      character.habilidadesAtuacao,
+      [],
       character.habilidadesCaminho
     );
     const nextChar = {
@@ -281,6 +299,22 @@ export default function CharacterSheet({
       }
     };
     onChange({ ...character, nivelMao: updated });
+  };
+
+  // Select ability manually for Atuação slot
+  const handleSelectAtuacaoPower = (slotIndex, powerName) => {
+    if (!atuacaoConfig || !atuacaoConfig.habilidades) return;
+    const power = atuacaoConfig.habilidades.find(h => h.nome === powerName);
+    if (!power) return;
+
+    const updated = [...(character.habilidadesAtuacao || [])];
+    updated[slotIndex] = {
+      nome: power.nome,
+      descricao: power.descricao,
+      custo: power.custo,
+      nivelDesbloqueio: power.nivel
+    };
+    updateField('habilidadesAtuacao', updated);
   };
 
   // Select ability manually for Caminho slot (override)
@@ -823,7 +857,7 @@ export default function CharacterSheet({
             <div>
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="font-cinzel font-bold tracking-wider flex items-center gap-1.5 text-cyan-400">
-                  <Sparkles className="w-4 h-4 fill-cyan-500/20" /> AKASHA
+                  <Sparkles className="w-4 h-4 fill-cyan-500/20" /> AKASHA <span className="text-[9px] font-mono font-normal text-slate-400">(2 pts/uso)</span>
                 </span>
                 <span className="font-mono font-bold text-cyan-300 text-xs">
                   {character.akashaAtual ?? maxAkasha} / {maxAkasha}
@@ -1373,8 +1407,20 @@ export default function CharacterSheet({
           </div>
 
           <div className="space-y-3">
+            {atuacaoConfig?.passiva && (
+              <div className="bg-purple-950/30 rounded-xl p-3 border border-purple-700/40 space-y-1">
+                <span className="text-[9px] font-cinzel font-bold tracking-wider text-purple-300 uppercase block">
+                  Passiva de {atuacaoConfig.nome}
+                </span>
+                <p className="text-[11px] text-slate-200 leading-relaxed">
+                  {atuacaoConfig.passiva.descricao}
+                </p>
+              </div>
+            )}
+
             {(character.habilidadesAtuacao || []).map((hab, idx) => {
               const unlockLvl = hab.nivelDesbloqueio || (idx === 0 ? 1 : idx === 1 ? 3 : 6);
+              const levelOptions = (atuacaoConfig?.habilidades || []).filter(h => h.nivel === unlockLvl);
               return (
                 <div key={idx} className="bg-black/80 rounded-xl p-3 border border-neutral-800 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1389,7 +1435,7 @@ export default function CharacterSheet({
                         updated[idx] = { ...updated[idx], nome: e.target.value };
                         updateField('habilidadesAtuacao', updated);
                       }}
-                      placeholder={idx === 0 ? 'Habilidade Inata...' : `Habilidade Adicional (Nv ${unlockLvl})...`}
+                      placeholder={`Poder de Nv ${unlockLvl}...`}
                       className="bg-transparent font-cinzel font-bold text-xs text-white placeholder-neutral-600 focus:outline-none flex-1"
                     />
                     <input
@@ -1415,6 +1461,21 @@ export default function CharacterSheet({
                     placeholder="Descrição da habilidade..."
                     className="w-full bg-transparent text-[11px] text-slate-300 placeholder-neutral-700 resize-none focus:outline-none leading-relaxed"
                   />
+
+                  {levelOptions.length > 0 && (
+                    <select
+                      onChange={(e) => handleSelectAtuacaoPower(idx, e.target.value)}
+                      value={levelOptions.some(o => o.nome === hab.nome) ? hab.nome : ''}
+                      className="w-full bg-neutral-900/70 border border-neutral-800 text-[10px] text-slate-300 rounded px-2 py-1 focus:outline-none cursor-pointer"
+                    >
+                      <option value="">Escolher poder Nv {unlockLvl} ({atuacaoConfig.nome})...</option>
+                      {levelOptions.map((h, hIdx) => (
+                        <option key={hIdx} value={h.nome}>
+                          Nv {h.nivel}: {h.nome} ({h.custo})
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               );
             })}
@@ -1682,10 +1743,13 @@ export default function CharacterSheet({
           ========================================================================= */}
       <div className="bg-[#111111]/90 rounded-2xl p-4 sm:p-5 border border-black/40 shadow-xl mt-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-neutral-800 pb-3 gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <h3 className="font-cinzel text-xs sm:text-sm font-bold tracking-widest text-slate-200 uppercase flex items-center gap-2">
               <Swords className="w-4 h-4 text-purple-400" /> SERVOS ({servosList.length} / 6)
             </h3>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-950/70 text-indigo-300 border border-indigo-800/40">
+              Manutenção: 2 Pontos de Equilíbrio / rodada
+            </span>
             {isVersado && (
               <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/40">
                 Versado: Akasha de Servo Ativo
