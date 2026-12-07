@@ -2,6 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --accent-primary: #8b5cf6;
+  --accent-secondary: #6366f1;
+  --accent-glow: rgba(139, 92, 246, 0.35);
+  --card-bg: rgba(18, 16, 27, 0.94);
+  --card-blur: 0px;
+  --page-bg-image: none;
+  --page-bg-overlay: 0.78;
+}
+
+.theme-shell {
+  background-color: #0b0a0f;
+  background-image:
+    linear-gradient(rgba(11, 10, 15, var(--page-bg-overlay)), rgba(11, 10, 15, var(--page-bg-overlay))),
+    var(--page-bg-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.theme-card {
+  background-color: var(--card-bg);
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
+  border-color: color-mix(in srgb, var(--accent-primary) 35%, transparent);
+}
+
+.theme-accent-btn {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  box-shadow: 0 8px 20px -4px var(--accent-glow);
+}
+
+.theme-accent-border {
+  border-color: color-mix(in srgb, var(--accent-primary) 50%, transparent);
+}
+
+.theme-accent-text {
+  color: var(--accent-primary);
+}
+
 @layer base {
   * {
     border-color: rgba(255, 255, 255, 0.1);

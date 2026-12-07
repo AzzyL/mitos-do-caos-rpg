@@ -10,7 +10,13 @@ import {
   ShieldAlert,
   Trophy,
   Skull,
-  UserCheck
+  UserCheck,
+  Swords,
+  Plus,
+  Trash2,
+  ArrowUpDown,
+  SkipForward,
+  Users
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import sistemaData from '../data/sistema.json';
@@ -20,6 +26,18 @@ import {
   calculateMaxAkasha
 } from '../utils/characterCalculations';
 import GMScreen from './GMScreen';
+
+const DEFAULT_COMBAT_STATE = { round: 1, activeIndex: 0, order: [] };
+
+const normalizeCombatState = (raw) => {
+  if (!raw || typeof raw !== 'object') return DEFAULT_COMBAT_STATE;
+  const order = Array.isArray(raw.order) ? raw.order : [];
+  const round = Math.max(1, Number(raw.round) || 1);
+  const activeIndex = order.length > 0
+    ? Math.max(0, Math.min(order.length - 1, Number(raw.activeIndex) || 0))
+    : 0;
+  return { round, activeIndex, order };
+};
 
 export default function CampaignRoom({
   campaign,
@@ -32,6 +50,9 @@ export default function CampaignRoom({
   const [rolls, setRolls] = useState([]);
   const [chaosBets, setChaosBets] = useState([]);
   const [monsters, setMonsters] = useState([]);
+  const [combatState, setCombatState] = useState(() => normalizeCombatState(campaign.combat_state));
+  const [manualName, setManualName] = useState('');
+  const [manualInit, setManualInit] = useState(0);
   const [inspectedMember, setInspectedMember] = useState(null);
 
   const isGM = campaign.mestre_id === user?.id;
@@ -53,21 +74,23 @@ export default function CampaignRoom({
     return () => clearTimeout(timer);
   }, [character, campaign.id, user?.id, isGM]);
 
-  // 2. Carrega e escuta em Tempo Real: Membros, Rolagens, Apostas com o Caos e Monstros
+  // 2. Carrega e escuta em Tempo Real: Membros, Rolagens, Apostas com o Caos, Monstros e Combat State
   useEffect(() => {
     if (!supabase || !campaign) return;
 
     const loadAll = async () => {
-      const [{ data: mData }, { data: rData }, { data: bData }, { data: monData }] = await Promise.all([
+      const [{ data: mData }, { data: rData }, { data: bData }, { data: monData }, { data: campData }] = await Promise.all([
         supabase.from('campaign_members').select('*').eq('campaign_id', campaign.id),
         supabase.from('campaign_rolls').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: false }).limit(50),
         supabase.from('chaos_bets').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: false }).limit(5),
-        supabase.from('campaign_monsters').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: true })
+        supabase.from('campaign_monsters').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: true }),
+        supabase.from('campaigns').select('combat_state').eq('id', campaign.id).single()
       ]);
       if (mData) setMembers(mData);
       if (rData) setRolls(rData);
       if (bData) setChaosBets(bData);
       if (monData) setMonsters(monData);
+      if (campData) setCombatState(normalizeCombatState(campData.combat_state));
     };
 
     loadAll();
@@ -78,6 +101,13 @@ export default function CampaignRoom({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_rolls', filter: `campaign_id=eq.${campaign.id}` }, loadAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chaos_bets', filter: `campaign_id=eq.${campaign.id}` }, loadAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_monsters', filter: `campaign_id=eq.${campaign.id}` }, loadAll)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'campaigns', filter: `id=eq.${campaign.id}` }, (payload) => {
+        if (payload?.new && 'combat_state' in payload.new) {
+          setCombatState(normalizeCombatState(payload.new.combat_state));
+        } else {
+          loadAll();
+        }
+      })
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
@@ -95,6 +125,116 @@ export default function CampaignRoom({
   // Apostas pendentes e última aposta concluída
   const pendingBets = chaosBets.filter(b => b.status === 'pending');
   const latestBet = chaosBets[0] || null;
+
+  // Controles de Iniciativa e Rodadas (Mestre)
+  const saveCombatState = async (nextState) => {
+    const normalized = normalizeCombatState(nextState);
+    setCombatState(normalized);
+    if (!supabase || !isGM) return;
+    await supabase
+      .from('campaigns')
+      .update({ combat_state: normalized })
+      .eq('id', campaign.id);
+  };
+
+  const handlePullFromScene = () => {
+    const existingIds = new Set(combatState.order.map(c => c.id));
+    const additions = [];
+
+    playerMembers.forEach((m) => {
+      const id = `player_${m.user_id || m.id}`;
+      if (!existingIds.has(id)) {
+        additions.push({
+          id,
+          nome: m.character_data?.nome || 'Jogador',
+          tipo: 'jogador',
+          iniciativa: 0
+        });
+      }
+    });
+
+    visibleMonsters.forEach((mon) => {
+      const id = `monster_${mon.id}`;
+      if (!existingIds.has(id)) {
+        additions.push({
+          id,
+          nome: mon.nome || 'Criatura',
+          tipo: 'monstro',
+          iniciativa: 0
+        });
+      }
+    });
+
+    if (additions.length === 0) return;
+    saveCombatState({
+      ...combatState,
+      order: [...combatState.order, ...additions]
+    });
+  };
+
+  const handleAddManualCombatant = (e) => {
+    e.preventDefault();
+    if (!manualName.trim()) return;
+    const newItem = {
+      id: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      nome: manualName.trim(),
+      tipo: 'manual',
+      iniciativa: Number(manualInit) || 0
+    };
+    setManualName('');
+    setManualInit(0);
+    saveCombatState({
+      ...combatState,
+      order: [...combatState.order, newItem]
+    });
+  };
+
+  const handleUpdateInitValue = (id, val) => {
+    const num = parseInt(val, 10);
+    saveCombatState({
+      ...combatState,
+      order: combatState.order.map(c => c.id === id ? { ...c, iniciativa: Number.isNaN(num) ? 0 : num } : c)
+    });
+  };
+
+  const handleRemoveCombatant = (id) => {
+    const nextOrder = combatState.order.filter(c => c.id !== id);
+    saveCombatState({
+      ...combatState,
+      order: nextOrder,
+      activeIndex: nextOrder.length > 0 ? Math.min(combatState.activeIndex, nextOrder.length - 1) : 0
+    });
+  };
+
+  const handleSortInitiative = () => {
+    const sorted = [...combatState.order].sort((a, b) => (Number(b.iniciativa) || 0) - (Number(a.iniciativa) || 0));
+    saveCombatState({
+      ...combatState,
+      activeIndex: 0,
+      order: sorted
+    });
+  };
+
+  const handleNextTurn = () => {
+    if (combatState.order.length === 0) return;
+    const isLast = combatState.activeIndex >= combatState.order.length - 1;
+    saveCombatState({
+      ...combatState,
+      activeIndex: isLast ? 0 : combatState.activeIndex + 1,
+      round: isLast ? combatState.round + 1 : combatState.round
+    });
+  };
+
+  const handleAdjustRound = (delta) => {
+    saveCombatState({
+      ...combatState,
+      round: Math.max(1, combatState.round + delta)
+    });
+  };
+
+  const handleClearInitiative = () => {
+    saveCombatState({ round: 1, activeIndex: 0, order: [] });
+  };
 
   // Requisito 2: Clicar em si mesmo abre a própria ficha completa; clicar em outro abre o modal de Perícias
   const handleCardClick = (member) => {
@@ -134,6 +274,165 @@ export default function CampaignRoom({
           </button>
         )}
       </div>
+
+      {/* =====================================================================
+          RASTREADOR DE INICIATIVA E RODADAS EM TEMPO REAL (TODOS NA SALA)
+          ===================================================================== */}
+      {(combatState.order.length > 0 || isGM) && (
+        <div className="bg-[#13101d] border-2 border-amber-500/40 rounded-2xl p-4 shadow-2xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-900/30 pb-3">
+            <div className="flex items-center gap-2.5">
+              <Swords className="w-5 h-5 text-amber-400" />
+              <h3 className="font-cinzel text-sm sm:text-base font-bold text-amber-200 uppercase">
+                Ordem de Iniciativa — Rodada {combatState.round}
+              </h3>
+            </div>
+
+            {isGM && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center bg-black/70 border border-neutral-800 rounded-lg px-2 py-1 gap-1.5 text-xs font-mono">
+                  <span className="text-slate-400">Rodada:</span>
+                  <button
+                    type="button"
+                    onClick={() => handleAdjustRound(-1)}
+                    className="px-1.5 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-white"
+                  >
+                    -1
+                  </button>
+                  <span className="text-amber-300 font-bold min-w-[18px] text-center">{combatState.round}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleAdjustRound(1)}
+                    className="px-1.5 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-white"
+                  >
+                    +1
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handlePullFromScene}
+                  className="px-2.5 py-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-200 border border-cyan-700/50 text-xs font-semibold flex items-center gap-1"
+                >
+                  <Users className="w-3.5 h-3.5" /> Puxar da Cena
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSortInitiative}
+                  disabled={combatState.order.length < 2}
+                  className="px-2.5 py-1.5 rounded-lg bg-purple-950 hover:bg-purple-900 disabled:opacity-40 text-purple-200 border border-purple-700/50 text-xs font-semibold flex items-center gap-1"
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5" /> Ordenar (Maior → Menor)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextTurn}
+                  disabled={combatState.order.length === 0}
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white text-xs font-cinzel font-bold flex items-center gap-1 shadow-md"
+                >
+                  <SkipForward className="w-3.5 h-3.5" /> Próximo Turno
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleClearInitiative}
+                  disabled={combatState.order.length === 0 && combatState.round === 1}
+                  className="px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 disabled:opacity-40 text-red-200 border border-red-800/50 text-xs font-semibold flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Limpar Iniciativa
+                </button>
+              </div>
+            )}
+          </div>
+
+          {combatState.order.length === 0 ? (
+            <p className="text-xs text-slate-400 font-mono text-center py-2">
+              Nenhum combatente na iniciativa. Use "Puxar da Cena" ou adicione manualmente abaixo.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2.5">
+              {combatState.order.map((item, idx) => {
+                const isActive = idx === combatState.activeIndex;
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl px-3 py-2 flex items-center gap-2.5 border transition-all ${
+                      isActive
+                        ? 'bg-amber-950/50 border-2 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.35)]'
+                        : 'bg-black/75 border-neutral-800'
+                    }`}
+                  >
+                    {isActive && (
+                      <span className="text-[9px] font-cinzel font-bold bg-amber-500 text-black px-1.5 py-0.5 rounded uppercase tracking-wider">
+                        TURNO ATUAL
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <span className={`font-cinzel font-bold text-xs block truncate ${
+                        item.tipo === 'monstro' ? 'text-red-300' : item.tipo === 'jogador' ? 'text-cyan-200' : 'text-purple-200'
+                      }`}>
+                        {item.nome}
+                      </span>
+                      <span className="text-[9px] text-slate-500 uppercase font-mono">{item.tipo}</span>
+                    </div>
+
+                    {isGM ? (
+                      <div className="flex items-center gap-1 ml-1">
+                        <input
+                          type="number"
+                          value={item.iniciativa}
+                          onChange={(e) => handleUpdateInitValue(item.id, e.target.value)}
+                          className="w-12 bg-neutral-900 border border-neutral-700 rounded px-1 py-0.5 text-center font-mono text-xs text-amber-300 font-bold"
+                          title="Valor de Iniciativa"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCombatant(item.id)}
+                          className="p-1 text-slate-500 hover:text-red-400"
+                          title="Remover da iniciativa"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="ml-1 px-2 py-0.5 rounded bg-neutral-900 border border-neutral-800 font-mono text-xs text-amber-300 font-bold">
+                        {item.iniciativa}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {isGM && (
+            <form onSubmit={handleAddManualCombatant} className="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-800/80">
+              <input
+                type="text"
+                value={manualName}
+                onChange={(e) => setManualName(e.target.value)}
+                placeholder="Combatente manual (ex: Armadilha, Aliado, Evento)..."
+                className="flex-1 min-w-[200px] bg-black/80 border border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+              />
+              <input
+                type="number"
+                value={manualInit}
+                onChange={(e) => setManualInit(e.target.value)}
+                placeholder="Iniciativa"
+                className="w-24 bg-black/80 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-mono text-center focus:outline-none focus:border-amber-500"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-amber-300 border border-amber-700/40 text-xs font-semibold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Adicionar
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       {/* =====================================================================
           REQUISITO 4 (PARTE A): BANNER AO VIVO DE APOSTA COM O CAOS PARA TODOS

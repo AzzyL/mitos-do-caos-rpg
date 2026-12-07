@@ -37,6 +37,24 @@ const CHARACTERS_STORAGE_KEY = 'mitos_do_caos_characters_v1';
 const LEGACY_STORAGE_KEY = 'mitos_do_caos_character_v2';
 const NAV_STORAGE_KEY = 'mitos_do_caos_nav_state';
 const ROLLS_STORAGE_KEY = 'mitos_do_caos_rolls_v2';
+const THEME_STORAGE_KEY = 'mitos_ui_theme';
+
+const DEFAULT_UI_THEME = {
+  presetId: 'caos',
+  primary: '#8b5cf6',
+  secondary: '#6366f1',
+  wallpaperUrl: '',
+  wallpaperOpacity: 0.78,
+  cardStyle: 'solid'
+};
+
+const loadInitialTheme = () => {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved) return { ...DEFAULT_UI_THEME, ...JSON.parse(saved) };
+  } catch (e) {}
+  return DEFAULT_UI_THEME;
+};
 
 export function normalizeCharacterVitals(rawChar) {
   if (!rawChar || typeof rawChar !== 'object') {
@@ -127,6 +145,7 @@ export default function App() {
   const [activeView, setActiveView] = useState(navState.activeView || 'fichas'); // 'fichas' | 'ficha' | 'campanha'
   const [selectedCharacterId, setSelectedCharacterId] = useState(navState.selectedCharacterId || null);
   const [activeCampaign, setActiveCampaign] = useState(navState.activeCampaign || null);
+  const [uiTheme, setUiTheme] = useState(loadInitialTheme);
 
   const [rollHistory, setRollHistory] = useState(() => {
     try {
@@ -229,6 +248,12 @@ export default function App() {
       localStorage.setItem(ROLLS_STORAGE_KEY, JSON.stringify(rollHistory.slice(0, 50)));
     } catch (e) {}
   }, [rollHistory]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(uiTheme));
+    } catch (e) {}
+  }, [uiTheme]);
 
   const broadcastRollToCampaign = async (rollResult) => {
     if (!supabase || !activeCampaign || !user) return;
@@ -429,8 +454,21 @@ export default function App() {
   }
 
   // 3. APLICAÇÃO PRINCIPAL (Usuário autenticado)
+  const sheetColor = activeView === 'ficha' && selectedCharacter?.themeColor ? selectedCharacter.themeColor : null;
+  const activePrimary = sheetColor || uiTheme.primary || '#8b5cf6';
+  const activeSecondary = sheetColor || uiTheme.secondary || activePrimary;
+  const themeVars = {
+    '--accent-primary': activePrimary,
+    '--accent-secondary': activeSecondary,
+    '--accent-glow': `${activePrimary}59`,
+    '--card-bg': uiTheme.cardStyle === 'glass' ? 'rgba(18, 16, 27, 0.58)' : 'rgba(18, 16, 27, 0.94)',
+    '--card-blur': uiTheme.cardStyle === 'glass' ? '14px' : '0px',
+    '--page-bg-image': uiTheme.wallpaperUrl ? `url("${uiTheme.wallpaperUrl}")` : 'none',
+    '--page-bg-overlay': String(uiTheme.wallpaperOpacity ?? 0.78)
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#0b0a0f] text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
+    <div style={themeVars} className="min-h-screen flex flex-col theme-shell text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
       {/* Input oculto para importação de JSON na lista de fichas */}
       <input
         type="file"
@@ -458,6 +496,8 @@ export default function App() {
         onOpenApostaModal={() => setIsApostaModalOpen(true)}
         onOpenRulesModal={() => setIsRulesModalOpen(true)}
         diceHistoryCount={rollHistory.length}
+        uiTheme={uiTheme}
+        onUpdateUiTheme={setUiTheme}
       />
 
       <main className="flex-1 p-3 sm:p-5 md:p-6 max-w-7xl mx-auto w-full">
@@ -465,10 +505,10 @@ export default function App() {
         {activeView === 'fichas' ? (
           <div className="space-y-6">
             {/* Cabeçalho da Lista de Fichas */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#12101b] border border-purple-900/50 rounded-2xl p-4 sm:p-6 shadow-xl">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 theme-card border rounded-2xl p-4 sm:p-6 shadow-xl">
               <div>
                 <h2 className="font-cinzel text-lg sm:text-xl font-bold tracking-wider text-white flex items-center gap-2.5">
-                  <Users className="w-5 h-5 text-purple-400" /> MINHAS FICHAS
+                  <Users className="w-5 h-5 theme-accent-text" /> MINHAS FICHAS
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
                   Selecione um personagem para abrir a ficha completa ou crie uma nova.
@@ -489,7 +529,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleNewCharacter}
-                  className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-600 hover:to-indigo-500 text-white text-xs font-cinzel font-bold shadow-lg shadow-purple-900/40 transition-all hover:scale-105 active:scale-95"
+                  className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl theme-accent-btn text-white text-xs font-cinzel font-bold transition-all hover:scale-105 active:scale-95"
                 >
                   <Plus className="w-4 h-4" />
                   <span>+ Nova Ficha</span>
@@ -539,7 +579,8 @@ export default function App() {
                     <div
                       key={char.id}
                       onClick={() => handleOpenCharacter(char.id)}
-                      className="bg-[#12101b] border border-purple-900/40 hover:border-purple-500/70 rounded-2xl p-4 sm:p-5 shadow-xl transition-all hover:scale-[1.02] cursor-pointer group flex flex-col justify-between space-y-4"
+                      style={char.themeColor ? { borderColor: `${char.themeColor}70` } : undefined}
+                      className="theme-card border rounded-2xl p-4 sm:p-5 shadow-xl transition-all hover:scale-[1.02] cursor-pointer group flex flex-col justify-between space-y-4"
                     >
                       {/* Topo do Card: Foto/Símbolo + Nome + Nível */}
                       <div className="flex items-start gap-3.5">
@@ -639,13 +680,13 @@ export default function App() {
           /* ABA: FICHA ESPECÍFICA ABERTA */
           <div className="space-y-3">
             {/* Barra superior de retorno para a lista de fichas */}
-            <div className="flex items-center justify-between bg-[#12101b] border border-purple-900/50 rounded-2xl p-3 sm:p-4 shadow-xl">
+            <div className="flex items-center justify-between theme-card border rounded-2xl p-3 sm:p-4 shadow-xl">
               <button
                 type="button"
                 onClick={() => setActiveView('fichas')}
-                className="flex items-center gap-2 text-xs font-cinzel font-bold text-purple-200 hover:text-white bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 px-3.5 py-2 rounded-xl transition-all shadow-md hover:scale-105 active:scale-95"
+                className="flex items-center gap-2 text-xs font-cinzel font-bold text-white theme-accent-btn px-3.5 py-2 rounded-xl transition-all hover:scale-105 active:scale-95"
               >
-                <ArrowLeft className="w-4 h-4 text-purple-400" />
+                <ArrowLeft className="w-4 h-4" />
                 <span>← Voltar para Fichas</span>
               </button>
 

@@ -463,16 +463,34 @@ export default function CharacterSheet({
 
   const currentVida = character.vidaAtual ?? (maxVida > 0 ? maxVida : 0);
   const currentEquilibrio = character.equilibrioAtual ?? character.sanidadeAtual ?? (maxEquilibrio > 0 ? maxEquilibrio : 0);
+  const sheetAccent = character.themeColor || null;
 
   return (
-    <div className="print-page max-w-5xl mx-auto bg-[#7B7B7B] text-white p-3 sm:p-5 md:p-7 rounded-2xl shadow-2xl border border-neutral-600/50 my-4 sm:my-6 transition-all select-none">
+    <div
+      style={sheetAccent ? { borderColor: `${sheetAccent}99`, boxShadow: `0 0 28px ${sheetAccent}33` } : undefined}
+      className="print-page max-w-5xl mx-auto bg-[#7B7B7B] text-white p-3 sm:p-5 md:p-7 rounded-2xl shadow-2xl border-2 border-neutral-600/50 my-4 sm:my-6 transition-all select-none"
+    >
       
       {/* =========================================================================
           BLOCO 1: CABEÇALHO E IDENTIDADE
           Linha 1: Foto no Octograma + Nome + Nível Pessoal ao lado do Nome
           Linha 2: Atuação, Caminho, Karma Atual e Pontos de Caos
           ========================================================================= */}
-      <div className="bg-[#111111]/90 rounded-2xl p-3.5 sm:p-5 border border-black/40 shadow-xl mb-5 space-y-3.5">
+      <div
+        style={sheetAccent ? { borderColor: `${sheetAccent}66` } : undefined}
+        className="bg-[#111111]/90 rounded-2xl p-3.5 sm:p-5 border border-black/40 shadow-xl mb-5 space-y-3.5 overflow-hidden"
+      >
+        {/* Banner / Capa Opcional da Ficha */}
+        {character.bannerUrl && (
+          <div className="-mx-3.5 -mt-3.5 sm:-mx-5 sm:-mt-5 mb-3 h-24 sm:h-32 relative overflow-hidden border-b border-black/60">
+            <img
+              src={character.bannerUrl}
+              alt="Capa da Ficha"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/30 to-transparent" />
+          </div>
+        )}
         
         {/* LINHA 1: FOTO NO OCTOGRAMA + NOME + NÍVEL PESSOAL */}
         <div className="flex flex-col sm:flex-row items-center gap-3.5">
@@ -488,6 +506,7 @@ export default function CharacterSheet({
             />
             <div
               onClick={() => photoInputRef.current?.click()}
+              style={sheetAccent ? { borderColor: sheetAccent, boxShadow: `0 0 14px ${sheetAccent}66` } : undefined}
               className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center bg-black border-2 border-purple-500/60 rounded-full shadow-lg shadow-purple-950/70 cursor-pointer overflow-hidden group hover:border-purple-400 transition-all"
               title="Clique para inserir ou alterar a foto do personagem"
             >
@@ -671,6 +690,53 @@ export default function CharacterSheet({
                 +
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* LINHA 3 DISCRETA: COR INDIVIDUAL E BANNER DA FICHA */}
+        <div className="no-print flex flex-wrap items-center gap-3 pt-2 border-t border-neutral-800/70 text-[11px]">
+          <label className="flex items-center gap-2 bg-black/70 border border-neutral-800 rounded-lg px-2.5 py-1 text-slate-300 cursor-pointer">
+            <span className="text-[10px] font-cinzel uppercase text-slate-400">Cor da Ficha:</span>
+            <input
+              type="color"
+              value={character.themeColor || '#8b5cf6'}
+              onChange={(e) => updateField('themeColor', e.target.value)}
+              className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer"
+            />
+            {character.themeColor && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  updateField('themeColor', '');
+                }}
+                className="text-[10px] text-slate-400 hover:text-red-400 ml-1"
+                title="Voltar ao tema global"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </label>
+
+          <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-black/70 border border-neutral-800 rounded-lg px-2.5 py-1">
+            <span className="text-[10px] font-cinzel uppercase text-slate-400 whitespace-nowrap">Banner / Capa:</span>
+            <input
+              type="url"
+              value={character.bannerUrl || ''}
+              onChange={(e) => updateField('bannerUrl', e.target.value)}
+              placeholder="URL opcional da imagem de capa..."
+              className="w-full bg-transparent text-[11px] text-slate-200 placeholder-neutral-600 focus:outline-none"
+            />
+            {character.bannerUrl && (
+              <button
+                type="button"
+                onClick={() => updateField('bannerUrl', '')}
+                className="text-slate-400 hover:text-red-400"
+                title="Remover banner"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
         </div>
 
