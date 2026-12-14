@@ -539,7 +539,7 @@ export default function CharacterSheet({
 
         {/* Painel compacto para editar bannerUrl e themeColor */}
         {isBannerMenuOpen && (
-          <div className="no-print px-3.5 sm:px-5 py-2.5 bg-black/80 border-b border-neutral-800 flex flex-wrap items-center gap-2.5 text-[11px]">
+          <div className="no-print sm:ml-28 px-3.5 sm:px-5 py-2.5 bg-black/80 border-b border-neutral-800 flex flex-wrap items-center gap-2.5 text-[11px]">
             <label className="flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1 text-slate-300 cursor-pointer">
               <span className="text-[10px] font-cinzel uppercase text-slate-400">Cor:</span>
               <input
