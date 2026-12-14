@@ -91,7 +91,7 @@ export default function CharacterSheet({
 
   // Servos State & Abas da Ficha
   const [sheetTab, setSheetTab] = useState('combate'); // 'combate' | 'habilidades' | 'servos' | 'inventario'
-  const [isBannerMenuOpen, setIsBannerMenuOpen] = useState(false);
+  const [isBannerEditorOpen, setIsBannerEditorOpen] = useState(false);
   const [expandedServos, setExpandedServos] = useState({});
   const toggleServoExpanded = (id) => {
     setExpandedServos(prev => ({ ...prev, [id]: prev[id] === undefined ? false : !prev[id] }));
@@ -505,7 +505,7 @@ export default function CharacterSheet({
       >
         {/* Área de Capa / Banner */}
         <div
-          className="relative h-28 sm:h-36 w-full overflow-hidden border-b border-black/60"
+          className="relative min-h-[7rem] sm:min-h-[9rem] w-full overflow-hidden border-b border-black/60"
           style={
             !character.bannerUrl
               ? {
@@ -520,71 +520,72 @@ export default function CharacterSheet({
             <img
               src={character.bannerUrl}
               alt="Capa da Ficha"
-              className="w-full h-full object-cover"
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/40 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/40 to-transparent" />
 
-          {/* Botão discreto no canto do banner para editar Capa e Cor da Ficha */}
-          <button
-            type="button"
-            onClick={() => setIsBannerMenuOpen(prev => !prev)}
-            className="no-print absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 hover:bg-black/90 border border-white/15 text-[10px] font-cinzel text-slate-200 flex items-center gap-1.5 backdrop-blur-sm transition-all"
-            title="Editar capa e cor da ficha"
-          >
-            <Palette className="w-3 h-3" style={sheetAccent ? { color: sheetAccent } : undefined} />
-            <span className="hidden sm:inline">Capa & Cor</span>
-          </button>
-        </div>
+          {/* Barra superior dentro do banner: editor (quando aberto) + botão CAPA & COR */}
+          <div className="no-print relative z-30 flex flex-wrap items-center justify-end gap-2 p-2.5 sm:p-3">
+            {isBannerEditorOpen && (
+              <div className="flex-1 min-w-[220px] flex flex-wrap items-center gap-2 bg-black/85 backdrop-blur-md border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] shadow-xl">
+                <label className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 rounded-lg px-2 py-0.5 text-slate-300 cursor-pointer">
+                  <span className="text-[10px] font-cinzel uppercase text-slate-400">Cor:</span>
+                  <input
+                    type="color"
+                    value={character.themeColor || '#8b5cf6'}
+                    onChange={(e) => updateField('themeColor', e.target.value)}
+                    className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer"
+                  />
+                  {character.themeColor && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        updateField('themeColor', '');
+                      }}
+                      className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 ml-1"
+                      title="Resetar cor da ficha"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Resetar
+                    </button>
+                  )}
+                </label>
 
-        {/* Painel compacto para editar bannerUrl e themeColor */}
-        {isBannerMenuOpen && (
-          <div className="no-print sm:ml-28 px-3.5 sm:px-5 py-2.5 bg-black/80 border-b border-neutral-800 flex flex-wrap items-center gap-2.5 text-[11px]">
-            <label className="flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1 text-slate-300 cursor-pointer">
-              <span className="text-[10px] font-cinzel uppercase text-slate-400">Cor:</span>
-              <input
-                type="color"
-                value={character.themeColor || '#8b5cf6'}
-                onChange={(e) => updateField('themeColor', e.target.value)}
-                className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer"
-              />
-              {character.themeColor && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    updateField('themeColor', '');
-                  }}
-                  className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 ml-1"
-                  title="Resetar cor da ficha"
-                >
-                  <RotateCcw className="w-3 h-3" /> Resetar
-                </button>
-              )}
-            </label>
+                <div className="flex-1 min-w-[160px] flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 rounded-lg px-2 py-0.5">
+                  <span className="text-[10px] font-cinzel uppercase text-slate-400 whitespace-nowrap">Banner URL:</span>
+                  <input
+                    type="url"
+                    value={character.bannerUrl || ''}
+                    onChange={(e) => updateField('bannerUrl', e.target.value)}
+                    placeholder="Cole a URL da imagem de capa..."
+                    className="w-full bg-transparent text-[11px] text-slate-200 placeholder-neutral-600 focus:outline-none"
+                  />
+                  {character.bannerUrl && (
+                    <button
+                      type="button"
+                      onClick={() => updateField('bannerUrl', '')}
+                      className="text-slate-400 hover:text-red-400"
+                      title="Remover banner"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
-            <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1">
-              <span className="text-[10px] font-cinzel uppercase text-slate-400 whitespace-nowrap">Banner URL:</span>
-              <input
-                type="url"
-                value={character.bannerUrl || ''}
-                onChange={(e) => updateField('bannerUrl', e.target.value)}
-                placeholder="Cole a URL da imagem de capa..."
-                className="w-full bg-transparent text-[11px] text-slate-200 placeholder-neutral-600 focus:outline-none"
-              />
-              {character.bannerUrl && (
-                <button
-                  type="button"
-                  onClick={() => updateField('bannerUrl', '')}
-                  className="text-slate-400 hover:text-red-400"
-                  title="Remover banner"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsBannerEditorOpen(prev => !prev)}
+              className="relative z-30 ml-auto px-2.5 py-1.5 rounded-lg bg-black/80 hover:bg-black border border-white/15 text-[10px] font-cinzel text-slate-200 flex items-center gap-1.5 backdrop-blur-sm transition-all shadow-md"
+              title="Editar capa e cor da ficha"
+            >
+              <Palette className="w-3 h-3" style={sheetAccent ? { color: sheetAccent } : undefined} />
+              <span className="hidden sm:inline">Capa & Cor</span>
+            </button>
           </div>
-        )}
+        </div>
 
         <div className="px-3.5 pb-4 sm:px-5 sm:pb-5 space-y-3.5">
           {/* LINHA 1: AVATAR SOBREPOSTO NA BORDA INFERIOR + NOME + NÍVEL PESSOAL */}
