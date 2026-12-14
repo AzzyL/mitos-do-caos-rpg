@@ -16,7 +16,10 @@ import {
   Trash2,
   ArrowUpDown,
   SkipForward,
-  Users
+  Users,
+  Image as ImageIcon,
+  Minimize2,
+  Maximize2
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import sistemaData from '../data/sistema.json';
@@ -51,6 +54,8 @@ export default function CampaignRoom({
   const [chaosBets, setChaosBets] = useState([]);
   const [monsters, setMonsters] = useState([]);
   const [combatState, setCombatState] = useState(() => normalizeCombatState(campaign.combat_state));
+  const [activeHandout, setActiveHandout] = useState(() => campaign.active_handout || null);
+  const [isHandoutMinimized, setIsHandoutMinimized] = useState(false);
   const [manualName, setManualName] = useState('');
   const [manualInit, setManualInit] = useState(0);
   const [inspectedMember, setInspectedMember] = useState(null);
@@ -84,13 +89,16 @@ export default function CampaignRoom({
         supabase.from('campaign_rolls').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: false }).limit(50),
         supabase.from('chaos_bets').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: false }).limit(5),
         supabase.from('campaign_monsters').select('*').eq('campaign_id', campaign.id).order('created_at', { ascending: true }),
-        supabase.from('campaigns').select('combat_state').eq('id', campaign.id).single()
+        supabase.from('campaigns').select('combat_state, active_handout').eq('id', campaign.id).single()
       ]);
       if (mData) setMembers(mData);
       if (rData) setRolls(rData);
       if (bData) setChaosBets(bData);
       if (monData) setMonsters(monData);
-      if (campData) setCombatState(normalizeCombatState(campData.combat_state));
+      if (campData) {
+        setCombatState(normalizeCombatState(campData.combat_state));
+        setActiveHandout(campData.active_handout || null);
+      }
     };
 
     loadAll();
@@ -102,8 +110,14 @@ export default function CampaignRoom({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chaos_bets', filter: `campaign_id=eq.${campaign.id}` }, loadAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_monsters', filter: `campaign_id=eq.${campaign.id}` }, loadAll)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'campaigns', filter: `id=eq.${campaign.id}` }, (payload) => {
-        if (payload?.new && 'combat_state' in payload.new) {
-          setCombatState(normalizeCombatState(payload.new.combat_state));
+        if (payload?.new) {
+          if ('combat_state' in payload.new) {
+            setCombatState(normalizeCombatState(payload.new.combat_state));
+          }
+          if ('active_handout' in payload.new) {
+            setActiveHandout(payload.new.active_handout || null);
+            setIsHandoutMinimized(false);
+          }
         } else {
           loadAll();
         }
@@ -492,6 +506,7 @@ export default function CampaignRoom({
           user={user}
           allRolls={rolls}
           pendingBets={pendingBets}
+          activeHandout={activeHandout}
         />
       )}
 
@@ -655,6 +670,24 @@ export default function CampaignRoom({
                       <span className="text-cyan-400 flex items-center gap-1"><Sparkles className="w-3 h-3" /> Akasha</span>
                       <span className="text-cyan-300 font-bold">{akAtual} / {maxAk}</span>
                     </div>
+
+                    {/* Condições Ativas */}
+                    {Array.isArray(char.condicoes) && char.condicoes.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1.5 border-t border-neutral-900">
+                        {char.condicoes.map((cond) => (
+                          <span
+                            key={cond}
+                            className={`px-1.5 py-0.5 rounded-full text-[9px] font-sans font-bold border ${
+                              cond === 'Focado'
+                                ? 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300'
+                                : 'bg-red-950/70 border-red-500/50 text-red-300'
+                            }`}
+                          >
+                            {cond}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -749,6 +782,50 @@ export default function CampaignRoom({
             </div>
           </div>
         </div>
+      )}
+
+      {/* =====================================================================
+          PROJEÇÃO DE PISTA / IMAGEM NA CENA (MODAL OU BOTÃO MINIMIZADO)
+          ===================================================================== */}
+      {activeHandout?.url && (
+        isHandoutMinimized ? (
+          <button
+            type="button"
+            onClick={() => setIsHandoutMinimized(false)}
+            className="fixed bottom-4 left-4 z-40 px-3.5 py-2 rounded-xl bg-purple-900/95 hover:bg-purple-800 border border-purple-400/60 text-white text-xs font-cinzel font-bold shadow-2xl flex items-center gap-2 backdrop-blur-md"
+          >
+            <Maximize2 className="w-4 h-4 text-purple-300" />
+            <span>Reabrir Pista: {activeHandout.title || 'Imagem'}</span>
+          </button>
+        ) : (
+          <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[#12101b] border-2 border-purple-500/50 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-purple-900/40 bg-black/60">
+                <div className="flex items-center gap-2 min-w-0">
+                  <ImageIcon className="w-4 h-4 text-purple-400 flex-shrink-0" />
+                  <h4 className="font-cinzel font-bold text-sm text-white truncate">
+                    {activeHandout.title || 'Pista / Cena'}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsHandoutMinimized(true)}
+                  className="px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-slate-200 text-xs font-semibold flex items-center gap-1"
+                  title="Minimizar imagem"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" /> Minimizar
+                </button>
+              </div>
+              <div className="p-3 overflow-auto flex items-center justify-center bg-black/40">
+                <img
+                  src={activeHandout.url}
+                  alt={activeHandout.title || 'Pista Projetada'}
+                  className="max-h-[75vh] w-auto object-contain rounded-lg shadow-xl"
+                />
+              </div>
+            </div>
+          </div>
+        )
       )}
     </div>
   );

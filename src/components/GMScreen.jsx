@@ -18,7 +18,8 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  Brain
+  Brain,
+  Image as ImageIcon
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { executeRoll, rollDie, DIE_STEPS } from '../utils/diceRoller';
@@ -80,8 +81,12 @@ const DEFAULT_MONSTER_FORM = {
   visivel_jogadores: false
 };
 
-export default function GMScreen({ campaign, user, allRolls, pendingBets }) {
+export default function GMScreen({ campaign, user, allRolls, pendingBets, activeHandout = null }) {
   const [gmSubTab, setGmSubTab] = useState('monstros'); // 'monstros' | 'rolador' | 'tabelas'
+
+  // Projeção de Pistas / Imagens na Cena
+  const [handoutTitle, setHandoutTitle] = useState('');
+  const [handoutUrl, setHandoutUrl] = useState('');
 
   // Rolador do Mestre
   const [gmRollTitle, setGmRollTitle] = useState('Teste Oculto do Mestre');
@@ -100,6 +105,29 @@ export default function GMScreen({ campaign, user, allRolls, pendingBets }) {
   // Tabelas de Mantra/Karma da Sessão
   const [activeMantraTable, setActiveMantraTable] = useState('tabela_1');
   const [activeKarmaTable, setActiveKarmaTable] = useState('tabela_1');
+
+  const handleProjectHandout = async (e) => {
+    e.preventDefault();
+    if (!supabase || !handoutUrl.trim()) return;
+    await supabase
+      .from('campaigns')
+      .update({
+        active_handout: {
+          url: handoutUrl.trim(),
+          title: handoutTitle.trim() || 'Pista / Imagem da Cena',
+          timestamp: Date.now()
+        }
+      })
+      .eq('id', campaign.id);
+  };
+
+  const handleClearHandout = async () => {
+    if (!supabase) return;
+    await supabase
+      .from('campaigns')
+      .update({ active_handout: null })
+      .eq('id', campaign.id);
+  };
 
   useEffect(() => {
     if (!supabase || !campaign) return;
@@ -384,6 +412,43 @@ export default function GMScreen({ campaign, user, allRolls, pendingBets }) {
           </button>
         </div>
       </div>
+
+      {/* PROJEÇÃO DE PISTAS / IMAGENS NA CENA */}
+      <form onSubmit={handleProjectHandout} className="bg-black/60 border border-purple-900/40 rounded-xl p-3 flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-cinzel font-bold text-purple-300 flex items-center gap-1.5 mr-1">
+          <ImageIcon className="w-4 h-4 text-purple-400" /> Projetar Pista / Imagem:
+        </span>
+        <input
+          type="text"
+          value={handoutTitle}
+          onChange={(e) => setHandoutTitle(e.target.value)}
+          placeholder="Título da pista..."
+          className="w-40 sm:w-48 bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none"
+        />
+        <input
+          type="url"
+          value={handoutUrl}
+          onChange={(e) => setHandoutUrl(e.target.value)}
+          placeholder="Cole a URL da imagem..."
+          className="flex-1 min-w-[200px] bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!handoutUrl.trim()}
+          className="px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 disabled:opacity-40 text-white text-xs font-cinzel font-bold transition-all"
+        >
+          Projetar na Cena
+        </button>
+        {activeHandout?.url && (
+          <button
+            type="button"
+            onClick={handleClearHandout}
+            className="px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-700/50 text-xs font-semibold"
+          >
+            Encerrar Projeção
+          </button>
+        )}
+      </form>
 
       {/* ALERTA DE APOSTA COM O CAOS PENDENTE PARA O MESTRE */}
       {pendingBets.length > 0 && (

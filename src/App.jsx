@@ -30,7 +30,10 @@ import {
   Flame,
   Users,
   ExternalLink,
-  ShieldAlert
+  ShieldAlert,
+  Dices,
+  X,
+  AlertTriangle
 } from 'lucide-react';
 
 const CHARACTERS_STORAGE_KEY = 'mitos_do_caos_characters_v1';
@@ -165,6 +168,7 @@ export default function App() {
   const [isDiceDrawerOpen, setIsDiceDrawerOpen] = useState(false);
   const [isApostaModalOpen, setIsApostaModalOpen] = useState(false);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
+  const [liveRollToast, setLiveRollToast] = useState(null);
   const fileInputRef = useRef(null);
 
   // Ficha ativa selecionada
@@ -254,6 +258,43 @@ export default function App() {
       localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(uiTheme));
     } catch (e) {}
   }, [uiTheme]);
+
+  // Toast flutuante ao vivo para novas rolagens públicas da campanha ativa
+  useEffect(() => {
+    if (!supabase || !activeCampaign?.id) {
+      setLiveRollToast(null);
+      return;
+    }
+
+    let hideTimer = null;
+    const channel = supabase
+      .channel(`live-roll-toast-${activeCampaign.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'campaign_rolls',
+          filter: `campaign_id=eq.${activeCampaign.id}`
+        },
+        (payload) => {
+          const row = payload?.new;
+          if (!row) return;
+          if (row.is_gm_roll && !row.is_public) return;
+          setLiveRollToast(row);
+          if (hideTimer) clearTimeout(hideTimer);
+          hideTimer = setTimeout(() => {
+            setLiveRollToast(null);
+          }, 5000);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      if (hideTimer) clearTimeout(hideTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [activeCampaign?.id]);
 
   const broadcastRollToCampaign = async (rollResult) => {
     if (!supabase || !activeCampaign || !user) return;
@@ -760,6 +801,74 @@ export default function App() {
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
       />
+
+      {/* Toast Flutuante de Rolagens ao Vivo */}
+      {liveRollToast && (() => {
+        const rd = liveRollToast.roll_data || {};
+        const chaosType = rd.chaosRoll?.type;
+        const isMantra = chaosType === 'mantra';
+        const isKarma = chaosType === 'karma';
+        return (
+          <div
+            className={`no-print fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] rounded-2xl p-4 border-2 shadow-2xl backdrop-blur-md animate-toast-in ${
+              isMantra
+                ? 'bg-[#0f221b]/95 border-emerald-400 shadow-[0_0_28px_rgba(16,185,129,0.55)]'
+                : isKarma
+                ? 'bg-[#261116]/95 border-red-500 shadow-[0_0_28px_rgba(239,68,68,0.55)]'
+                : 'bg-[#14121f]/95 theme-accent-border shadow-[0_0_22px_var(--accent-glow)]'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-cinzel font-bold text-white">
+                  <Dices className="w-4 h-4 theme-accent-text flex-shrink-0" />
+                  <span className="truncate text-cyan-300">{liveRollToast.sender_name || 'Jogador'}</span>
+                </div>
+                <p className="text-xs text-slate-200 font-semibold truncate mt-0.5">
+                  {rd.title || 'Rolagem de Dados'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <span className="text-xl font-cinzel font-bold text-white bg-black/50 px-2.5 py-0.5 rounded-lg border border-white/15">
+                  {rd.total ?? '—'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLiveRollToast(null)}
+                  className="p-1 text-slate-400 hover:text-white"
+                  title="Fechar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+              {Array.isArray(rd.diceRolled) && rd.diceRolled.map((d, idx) => (
+                <span key={idx} className="px-2 py-0.5 rounded bg-black/60 border border-white/10 text-slate-200">
+                  <span className="text-slate-400">{d.die}:</span> <strong>{d.value}</strong>
+                </span>
+              ))}
+              {rd.bonusModifier ? (
+                <span className="px-2 py-0.5 rounded bg-black/60 border border-white/10 text-slate-300">
+                  {rd.bonusModifier > 0 ? `+${rd.bonusModifier}` : rd.bonusModifier}
+                </span>
+              ) : null}
+            </div>
+
+            {(isMantra || isKarma) && (
+              <div className={`mt-2 px-2.5 py-1 rounded-lg text-[11px] font-cinzel font-bold flex items-center gap-1.5 ${
+                isMantra
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+                  : 'bg-red-500/20 text-red-300 border border-red-400/50'
+              }`}>
+                {isMantra ? <Sparkles className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                <span>{isMantra ? 'MANTRA ATIVADO!' : 'KARMA ATIVADO!'}</span>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       <footer className="no-print py-4 px-6 text-center text-xs text-neutral-600 border-t border-purple-950/20 bg-[#0d0c13]">
         <p>Mitos do Caos RPG — Sistema por Azzy & Kira • Ficha Interativa desenvolvida para web</p>

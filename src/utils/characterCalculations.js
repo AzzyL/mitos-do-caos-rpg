@@ -5,6 +5,11 @@ export const INITIAL_CHARACTER = {
   // Metadados
   nome: "",
   foto: null,       // Base64 ou URL da foto do personagem
+  themeColor: "",   // Cor temática individual da ficha
+  bannerUrl: "",    // URL de imagem de capa/banner da ficha
+  condicoes: [],    // Condições ativas na ficha
+  historia: "",     // História do personagem
+  anotacoes: "",    // Anotações livres
   atuacao: "",      // Começa vazio para o jogador escolher
   caminho: "",      // Começa vazio para o jogador escolher
   karmaAtual: "Neutro", // Positivo, Neutro, Negativo

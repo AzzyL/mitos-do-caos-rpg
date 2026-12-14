@@ -148,52 +148,57 @@ export default function HeaderNav({
             <span className="hidden md:inline">Regras</span>
           </button>
 
-          {/* Imprimir / Salvar PDF */}
-          <button
-            onClick={onPrint}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181622] hover:bg-purple-950/50 border border-purple-500/30 text-slate-200 text-xs font-medium transition-all"
-            title="Imprimir ou Salvar em PDF"
-          >
-            <Printer className="w-4 h-4 text-slate-300" />
-            <span className="hidden lg:inline">PDF / Imprimir</span>
-          </button>
+          {/* Imprimir, Exportar, Importar e Nova — apenas com ficha aberta */}
+          {activeView === 'ficha' && (
+            <>
+              {/* Imprimir / Salvar PDF */}
+              <button
+                onClick={onPrint}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181622] hover:bg-purple-950/50 border border-purple-500/30 text-slate-200 text-xs font-medium transition-all"
+                title="Imprimir ou Salvar em PDF"
+              >
+                <Printer className="w-4 h-4 text-slate-300" />
+                <span className="hidden lg:inline">PDF / Imprimir</span>
+              </button>
 
-          {/* Exportar JSON */}
-          <button
-            onClick={onExport}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181622] hover:bg-purple-950/50 border border-purple-500/30 text-slate-200 text-xs font-medium transition-all"
-            title="Exportar dados da ficha em formato .json"
-          >
-            <FileDown className="w-4 h-4 text-cyan-400" />
-            <span className="hidden sm:inline">Exportar</span>
-          </button>
+              {/* Exportar JSON */}
+              <button
+                onClick={onExport}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181622] hover:bg-purple-950/50 border border-purple-500/30 text-slate-200 text-xs font-medium transition-all"
+                title="Exportar dados da ficha em formato .json"
+              >
+                <FileDown className="w-4 h-4 text-cyan-400" />
+                <span className="hidden sm:inline">Exportar</span>
+              </button>
 
-          {/* Importar JSON */}
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            accept=".json"
-            className="hidden"
-          />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181622] hover:bg-purple-950/50 border border-purple-500/30 text-slate-200 text-xs font-medium transition-all"
-            title="Importar ficha existente de um arquivo .json"
-          >
-            <FileUp className="w-4 h-4 text-emerald-400" />
-            <span className="hidden sm:inline">Importar</span>
-          </button>
+              {/* Importar JSON */}
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".json"
+                className="hidden"
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181622] hover:bg-purple-950/50 border border-purple-500/30 text-slate-200 text-xs font-medium transition-all"
+                title="Importar ficha existente de um arquivo .json"
+              >
+                <FileUp className="w-4 h-4 text-emerald-400" />
+                <span className="hidden sm:inline">Importar</span>
+              </button>
 
-          {/* Nova Ficha */}
-          <button
-            onClick={onReset}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#181622] hover:bg-red-950/40 border border-red-500/20 text-red-300 text-xs font-medium transition-all"
-            title="Limpar e criar nova ficha"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Nova</span>
-          </button>
+              {/* Nova Ficha */}
+              <button
+                onClick={onReset}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#181622] hover:bg-red-950/40 border border-red-500/20 text-red-300 text-xs font-medium transition-all"
+                title="Limpar e criar nova ficha"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Nova</span>
+              </button>
+            </>
+          )}
 
           {/* Toggle Dice Roller Sidebar */}
           <button

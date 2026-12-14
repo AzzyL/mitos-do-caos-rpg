@@ -14,7 +14,12 @@ import {
   ShieldAlert,
   ChevronDown,
   ChevronUp,
-  Swords
+  Swords,
+  Palette,
+  RotateCcw,
+  Shield,
+  BookOpen,
+  Backpack
 } from 'lucide-react';
 import sistemaData from '../data/sistema.json';
 import { 
@@ -32,6 +37,16 @@ import {
 import { DIE_STEPS } from '../utils/diceRoller';
 
 const ROMAN_NUMERALS = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
+
+const CONDICOES_LIST = [
+  'Abalado',
+  'Sangrando',
+  'Caído',
+  'Atordoado',
+  'Focado',
+  'Envenenado',
+  'Morrendo'
+];
 
 const SERVO_DIE_STEPS = ['1D4', '1D6', '1D8', '1D10', '1D12'];
 
@@ -74,7 +89,9 @@ export default function CharacterSheet({
   const nivelAtual = character.nivelPessoal || 1;
   const pontosCaosAtuais = character.pontosCaos ?? 1;
 
-  // Servos State
+  // Servos State & Abas da Ficha
+  const [sheetTab, setSheetTab] = useState('combate'); // 'combate' | 'habilidades' | 'servos' | 'inventario'
+  const [isBannerMenuOpen, setIsBannerMenuOpen] = useState(false);
   const [expandedServos, setExpandedServos] = useState({});
   const toggleServoExpanded = (id) => {
     setExpandedServos(prev => ({ ...prev, [id]: prev[id] === undefined ? false : !prev[id] }));
@@ -87,6 +104,14 @@ export default function CharacterSheet({
   // Field update helper
   const updateField = (field, value) => {
     onChange({ ...character, [field]: value });
+  };
+
+  const activeCondicoes = Array.isArray(character.condicoes) ? character.condicoes : [];
+  const toggleCondicao = (cond) => {
+    const next = activeCondicoes.includes(cond)
+      ? activeCondicoes.filter(c => c !== cond)
+      : [...activeCondicoes, cond];
+    updateField('condicoes', next);
   };
 
   // Handle photo upload (Base64)
@@ -472,44 +497,114 @@ export default function CharacterSheet({
     >
       
       {/* =========================================================================
-          BLOCO 1: CABEÇALHO E IDENTIDADE
-          Linha 1: Foto no Octograma + Nome + Nível Pessoal ao lado do Nome
-          Linha 2: Atuação, Caminho, Karma Atual e Pontos de Caos
+          BLOCO 1: CABEÇALHO E IDENTIDADE (COM BANNER E AVATAR SOBREPOSTO)
           ========================================================================= */}
       <div
         style={sheetAccent ? { borderColor: `${sheetAccent}66` } : undefined}
-        className="bg-[#111111]/90 rounded-2xl p-3.5 sm:p-5 border border-black/40 shadow-xl mb-5 space-y-3.5 overflow-hidden"
+        className="bg-[#111111]/95 rounded-2xl border border-black/40 shadow-xl mb-5 overflow-hidden"
       >
-        {/* Banner / Capa Opcional da Ficha */}
-        {character.bannerUrl && (
-          <div className="-mx-3.5 -mt-3.5 sm:-mx-5 sm:-mt-5 mb-3 h-24 sm:h-32 relative overflow-hidden border-b border-black/60">
+        {/* Área de Capa / Banner */}
+        <div
+          className="relative h-28 sm:h-36 w-full overflow-hidden border-b border-black/60"
+          style={
+            !character.bannerUrl
+              ? {
+                  background: sheetAccent
+                    ? `linear-gradient(135deg, ${sheetAccent}55 0%, #161321 55%, #09080d 100%)`
+                    : 'linear-gradient(135deg, rgba(139,92,246,0.28) 0%, #161321 55%, #09080d 100%)'
+                }
+              : undefined
+          }
+        >
+          {character.bannerUrl && (
             <img
               src={character.bannerUrl}
               alt="Capa da Ficha"
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/30 to-transparent" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111111] via-[#111111]/40 to-transparent" />
+
+          {/* Botão discreto no canto do banner para editar Capa e Cor da Ficha */}
+          <button
+            type="button"
+            onClick={() => setIsBannerMenuOpen(prev => !prev)}
+            className="no-print absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 hover:bg-black/90 border border-white/15 text-[10px] font-cinzel text-slate-200 flex items-center gap-1.5 backdrop-blur-sm transition-all"
+            title="Editar capa e cor da ficha"
+          >
+            <Palette className="w-3 h-3" style={sheetAccent ? { color: sheetAccent } : undefined} />
+            <span className="hidden sm:inline">Capa & Cor</span>
+          </button>
+        </div>
+
+        {/* Painel compacto para editar bannerUrl e themeColor */}
+        {isBannerMenuOpen && (
+          <div className="no-print px-3.5 sm:px-5 py-2.5 bg-black/80 border-b border-neutral-800 flex flex-wrap items-center gap-2.5 text-[11px]">
+            <label className="flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1 text-slate-300 cursor-pointer">
+              <span className="text-[10px] font-cinzel uppercase text-slate-400">Cor:</span>
+              <input
+                type="color"
+                value={character.themeColor || '#8b5cf6'}
+                onChange={(e) => updateField('themeColor', e.target.value)}
+                className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer"
+              />
+              {character.themeColor && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    updateField('themeColor', '');
+                  }}
+                  className="text-[10px] text-slate-400 hover:text-red-400 flex items-center gap-0.5 ml-1"
+                  title="Resetar cor da ficha"
+                >
+                  <RotateCcw className="w-3 h-3" /> Resetar
+                </button>
+              )}
+            </label>
+
+            <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-1">
+              <span className="text-[10px] font-cinzel uppercase text-slate-400 whitespace-nowrap">Banner URL:</span>
+              <input
+                type="url"
+                value={character.bannerUrl || ''}
+                onChange={(e) => updateField('bannerUrl', e.target.value)}
+                placeholder="Cole a URL da imagem de capa..."
+                className="w-full bg-transparent text-[11px] text-slate-200 placeholder-neutral-600 focus:outline-none"
+              />
+              {character.bannerUrl && (
+                <button
+                  type="button"
+                  onClick={() => updateField('bannerUrl', '')}
+                  className="text-slate-400 hover:text-red-400"
+                  title="Remover banner"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
         )}
-        
-        {/* LINHA 1: FOTO NO OCTOGRAMA + NOME + NÍVEL PESSOAL */}
-        <div className="flex flex-col sm:flex-row items-center gap-3.5">
-          
-          {/* Octograma / Foto do Personagem */}
-          <div className="relative flex-shrink-0">
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoUpload}
-              className="hidden"
-            />
-            <div
-              onClick={() => photoInputRef.current?.click()}
-              style={sheetAccent ? { borderColor: sheetAccent, boxShadow: `0 0 14px ${sheetAccent}66` } : undefined}
-              className="relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center bg-black border-2 border-purple-500/60 rounded-full shadow-lg shadow-purple-950/70 cursor-pointer overflow-hidden group hover:border-purple-400 transition-all"
-              title="Clique para inserir ou alterar a foto do personagem"
-            >
+
+        <div className="px-3.5 pb-4 sm:px-5 sm:pb-5 space-y-3.5">
+          {/* LINHA 1: AVATAR SOBREPOSTO NA BORDA INFERIOR + NOME + NÍVEL PESSOAL */}
+          <div className="flex flex-col sm:flex-row items-center sm:items-end gap-3.5 -mt-10 sm:-mt-12 relative z-10">
+            
+            {/* Octograma / Foto do Personagem */}
+            <div className="relative flex-shrink-0">
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+              <div
+                onClick={() => photoInputRef.current?.click()}
+                style={sheetAccent ? { borderColor: sheetAccent, boxShadow: `0 0 18px ${sheetAccent}66` } : undefined}
+                className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center bg-black border-2 border-purple-500/70 ring-4 ring-[#111111] rounded-full shadow-xl cursor-pointer overflow-hidden group hover:border-purple-400 transition-all"
+                title="Clique para inserir ou alterar a foto do personagem"
+              >
               {character.foto ? (
                 <>
                   <img
@@ -692,54 +787,7 @@ export default function CharacterSheet({
             </div>
           </div>
         </div>
-
-        {/* LINHA 3 DISCRETA: COR INDIVIDUAL E BANNER DA FICHA */}
-        <div className="no-print flex flex-wrap items-center gap-3 pt-2 border-t border-neutral-800/70 text-[11px]">
-          <label className="flex items-center gap-2 bg-black/70 border border-neutral-800 rounded-lg px-2.5 py-1 text-slate-300 cursor-pointer">
-            <span className="text-[10px] font-cinzel uppercase text-slate-400">Cor da Ficha:</span>
-            <input
-              type="color"
-              value={character.themeColor || '#8b5cf6'}
-              onChange={(e) => updateField('themeColor', e.target.value)}
-              className="w-5 h-5 rounded bg-transparent border-0 cursor-pointer"
-            />
-            {character.themeColor && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  updateField('themeColor', '');
-                }}
-                className="text-[10px] text-slate-400 hover:text-red-400 ml-1"
-                title="Voltar ao tema global"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </label>
-
-          <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-black/70 border border-neutral-800 rounded-lg px-2.5 py-1">
-            <span className="text-[10px] font-cinzel uppercase text-slate-400 whitespace-nowrap">Banner / Capa:</span>
-            <input
-              type="url"
-              value={character.bannerUrl || ''}
-              onChange={(e) => updateField('bannerUrl', e.target.value)}
-              placeholder="URL opcional da imagem de capa..."
-              className="w-full bg-transparent text-[11px] text-slate-200 placeholder-neutral-600 focus:outline-none"
-            />
-            {character.bannerUrl && (
-              <button
-                type="button"
-                onClick={() => updateField('bannerUrl', '')}
-                className="text-slate-400 hover:text-red-400"
-                title="Remover banner"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
         </div>
-
       </div>
 
       {/* =========================================================================
@@ -966,7 +1014,100 @@ export default function CharacterSheet({
             </div>
           </div>
         </div>
+
+        {/* PÍLULAS DE CONDIÇÕES RÁPIDAS */}
+        <div className="mt-4 pt-3 border-t border-neutral-800/80 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-cinzel uppercase tracking-wider text-slate-400 mr-1">
+            Condições:
+          </span>
+          {CONDICOES_LIST.map((cond) => {
+            const isActive = activeCondicoes.includes(cond);
+            return (
+              <button
+                key={cond}
+                type="button"
+                onClick={() => toggleCondicao(cond)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+                  isActive
+                    ? cond === 'Focado'
+                      ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200 shadow-sm'
+                      : 'bg-red-600/35 border-red-400 text-red-200 shadow-sm'
+                    : 'bg-black/60 border-neutral-800 text-slate-400 hover:text-slate-200 hover:border-neutral-600'
+                }`}
+              >
+                {cond}
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {/* =========================================================================
+          ABAS INTERNAS DA FICHA (NAVEGAÇÃO LIMPA)
+          ========================================================================= */}
+      <div className="no-print grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#111111]/90 p-1.5 rounded-2xl border border-black/40 shadow-xl mb-5">
+        <button
+          type="button"
+          onClick={() => setSheetTab('combate')}
+          style={sheetTab === 'combate' && sheetAccent ? { backgroundColor: sheetAccent } : undefined}
+          className={`py-2 px-3 rounded-xl text-xs font-cinzel font-bold flex items-center justify-center gap-1.5 transition-all ${
+            sheetTab === 'combate'
+              ? sheetAccent ? 'text-white shadow-lg' : 'theme-accent-btn text-white shadow-lg'
+              : 'text-slate-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <Shield className="w-3.5 h-3.5" />
+          <span>Combate & Perícias</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSheetTab('habilidades')}
+          style={sheetTab === 'habilidades' && sheetAccent ? { backgroundColor: sheetAccent } : undefined}
+          className={`py-2 px-3 rounded-xl text-xs font-cinzel font-bold flex items-center justify-center gap-1.5 transition-all ${
+            sheetTab === 'habilidades'
+              ? sheetAccent ? 'text-white shadow-lg' : 'theme-accent-btn text-white shadow-lg'
+              : 'text-slate-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Habilidades & Runas</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSheetTab('servos')}
+          style={sheetTab === 'servos' && sheetAccent ? { backgroundColor: sheetAccent } : undefined}
+          className={`py-2 px-3 rounded-xl text-xs font-cinzel font-bold flex items-center justify-center gap-1.5 transition-all ${
+            sheetTab === 'servos'
+              ? sheetAccent ? 'text-white shadow-lg' : 'theme-accent-btn text-white shadow-lg'
+              : 'text-slate-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <Swords className="w-3.5 h-3.5" />
+          <span>Servos ({servosList.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSheetTab('inventario')}
+          style={sheetTab === 'inventario' && sheetAccent ? { backgroundColor: sheetAccent } : undefined}
+          className={`py-2 px-3 rounded-xl text-xs font-cinzel font-bold flex items-center justify-center gap-1.5 transition-all ${
+            sheetTab === 'inventario'
+              ? sheetAccent ? 'text-white shadow-lg' : 'theme-accent-btn text-white shadow-lg'
+              : 'text-slate-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <Backpack className="w-3.5 h-3.5" />
+          <span>Inventário & Notas</span>
+        </button>
+      </div>
+
+      {/* =========================================================================
+          ABA 1: COMBATE & PERÍCIAS (ATRIBUTOS, PERÍCIAS, DEFESAS E ATAQUES)
+          ========================================================================= */}
+      {sheetTab === 'combate' && (
+      <>
 
       {/* =========================================================================
           BLOCO 3: ATRIBUTOS PRIMÁRIOS (GRAU DE DESENVOLVIMENTO)
@@ -1072,6 +1213,95 @@ export default function CharacterSheet({
         </div>
       </div>
 
+      {/* DEFESAS E ATAQUES RÁPIDOS (RESUMO DE COMBATE) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
+        <div className="bg-[#111111]/90 rounded-2xl p-4 border border-black/40 shadow-xl space-y-2.5">
+          <h3 className="font-cinzel text-xs font-bold tracking-widest text-cyan-300 uppercase flex items-center gap-2 border-b border-neutral-800 pb-2">
+            <Shield className="w-4 h-4 text-cyan-400" /> Defesas & Esquiva
+          </h3>
+          <div className="flex items-center justify-between bg-black/70 p-2.5 rounded-xl border border-neutral-800 text-xs">
+            <span className="text-slate-300">Esquiva Ágil (Destreza + Agilidade)</span>
+            <button
+              type="button"
+              onClick={() => onQuickRoll({
+                title: 'Esquiva Ágil',
+                periciaName: 'Destreza',
+                atributoName: 'Agilidade',
+                periciaDie: character.pericias?.destreza || 'D4',
+                atributoDie: character.atributos?.agilidade || 'D4',
+                bonusDice: defesaInfo.hasIsaRune ? ['D4'] : [],
+                bonusModifier: 0
+              })}
+              className="px-2.5 py-1 rounded-lg bg-cyan-950/70 hover:bg-cyan-900 text-cyan-300 font-mono font-bold flex items-center gap-1.5"
+            >
+              <Dices className="w-3.5 h-3.5" /> {defesaInfo.esquivaAgil}
+            </button>
+          </div>
+          <div className="flex items-center justify-between bg-black/70 p-2.5 rounded-xl border border-neutral-800 text-xs">
+            <span className="text-slate-300">Esquiva Resistente (Resistência + Vitalidade)</span>
+            <button
+              type="button"
+              onClick={() => onQuickRoll({
+                title: 'Esquiva Resistente',
+                periciaName: 'Resistência',
+                atributoName: 'Vitalidade',
+                periciaDie: character.pericias?.resistencia || 'D4',
+                atributoDie: character.atributos?.vitalidade || 'D4',
+                bonusDice: [],
+                bonusModifier: 0
+              })}
+              className="px-2.5 py-1 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-300 font-mono font-bold flex items-center gap-1.5"
+            >
+              <Dices className="w-3.5 h-3.5" /> {defesaInfo.esquivaResistente}
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-[#111111]/90 rounded-2xl p-4 border border-black/40 shadow-xl space-y-2.5">
+          <h3 className="font-cinzel text-xs font-bold tracking-widest text-amber-300 uppercase flex items-center gap-2 border-b border-neutral-800 pb-2">
+            <Swords className="w-4 h-4 text-amber-400" /> Armas & Ataques Rápidos
+          </h3>
+          {(character.inventario || []).filter(i => i.equipado && i.tipo === 'Arma').length === 0 ? (
+            <p className="text-[11px] text-slate-400 py-3 text-center bg-black/50 rounded-xl border border-neutral-800">
+              Nenhuma arma equipada. Adicione armas na aba <strong>Inventário & Notas</strong> ou role direto pelos atributos/perícias acima.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {(character.inventario || []).filter(i => i.equipado && i.tipo === 'Arma').map((arma, idx) => (
+                <div key={arma.id || idx} className="flex items-center justify-between bg-black/70 p-2.5 rounded-xl border border-neutral-800 text-xs">
+                  <div className="min-w-0">
+                    <strong className="text-white block truncate">{arma.nome || 'Arma Equipada'}</strong>
+                    <span className="text-[10px] text-slate-400 font-mono">{arma.danoCura || '+1 Dano'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onQuickRoll({
+                      title: `Ataque com ${arma.nome || 'Arma'}`,
+                      periciaName: 'Esforço',
+                      atributoName: 'Força',
+                      periciaDie: character.pericias?.esforco || 'D6',
+                      atributoDie: character.atributos?.forca || 'D6',
+                      bonusDice: [],
+                      bonusModifier: 1
+                    })}
+                    className="px-2.5 py-1 rounded-lg bg-amber-950/70 hover:bg-amber-900 text-amber-300 font-mono font-bold flex items-center gap-1"
+                  >
+                    <Dices className="w-3.5 h-3.5" /> Atacar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      </>
+      )}
+
+      {/* =========================================================================
+          ABA 2: HABILIDADES & RUNAS (MÃOS, ELEMENTOS, RUNAS, ATUAÇÃO E CAMINHO)
+          ========================================================================= */}
+      {sheetTab === 'habilidades' && (
+      <>
       {/* =========================================================================
           BLOCO 5: AS MÃOS DO CAOS & ELEMENTOS & RUNAS
           ========================================================================= */}
@@ -1654,7 +1884,14 @@ export default function CharacterSheet({
         </div>
 
       </div>
+      </>
+      )}
 
+      {/* =========================================================================
+          ABA 4: INVENTÁRIO & NOTAS
+          ========================================================================= */}
+      {sheetTab === 'inventario' && (
+      <div className="space-y-5">
       {/* =========================================================================
           BLOCO 7: TABELA DE INVENTÁRIO
           ========================================================================= */}
@@ -1804,10 +2041,42 @@ export default function CharacterSheet({
         )}
       </div>
 
+      {/* HISTÓRIA & ANOTAÇÕES */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-[#111111]/90 rounded-2xl p-4 sm:p-5 border border-black/40 shadow-xl space-y-2">
+          <h3 className="font-cinzel text-xs font-bold tracking-widest text-purple-300 uppercase flex items-center gap-2 border-b border-neutral-800 pb-2">
+            <BookOpen className="w-4 h-4 text-purple-400" /> HISTÓRIA & ORIGEM
+          </h3>
+          <textarea
+            rows={5}
+            value={character.historia || ''}
+            onChange={(e) => updateField('historia', e.target.value)}
+            placeholder="Escreva a história, aparência e motivações do personagem..."
+            className="w-full bg-black/70 border border-neutral-800 rounded-xl p-3 text-xs text-slate-200 placeholder-neutral-600 focus:outline-none leading-relaxed resize-y"
+          />
+        </div>
+
+        <div className="bg-[#111111]/90 rounded-2xl p-4 sm:p-5 border border-black/40 shadow-xl space-y-2">
+          <h3 className="font-cinzel text-xs font-bold tracking-widest text-cyan-300 uppercase flex items-center gap-2 border-b border-neutral-800 pb-2">
+            <BookOpen className="w-4 h-4 text-cyan-400" /> ANOTAÇÕES DA SESSÃO
+          </h3>
+          <textarea
+            rows={5}
+            value={character.anotacoes || ''}
+            onChange={(e) => updateField('anotacoes', e.target.value)}
+            placeholder="Pistas encontradas, NPCs importantes, objetivos..."
+            className="w-full bg-black/70 border border-neutral-800 rounded-xl p-3 text-xs text-slate-200 placeholder-neutral-600 focus:outline-none leading-relaxed resize-y"
+          />
+        </div>
+      </div>
+      </div>
+      )}
+
       {/* =========================================================================
-          BLOCO 8: SERVOS DO PERSONAGEM (Até 6 Servos)
+          ABA 3: SERVOS DO PERSONAGEM (Até 6 Servos)
           ========================================================================= */}
-      <div className="bg-[#111111]/90 rounded-2xl p-4 sm:p-5 border border-black/40 shadow-xl mt-5">
+      {sheetTab === 'servos' && (
+      <div className="bg-[#111111]/90 rounded-2xl p-4 sm:p-5 border border-black/40 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-neutral-800 pb-3 gap-2">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h3 className="font-cinzel text-xs sm:text-sm font-bold tracking-widest text-slate-200 uppercase flex items-center gap-2">
@@ -2308,6 +2577,7 @@ export default function CharacterSheet({
           </div>
         )}
       </div>
+      )}
 
     </div>
   );
