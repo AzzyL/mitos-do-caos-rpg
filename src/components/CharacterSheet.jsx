@@ -32,9 +32,10 @@ import {
   getMaoLockStatus,
   getAtuacaoConfig,
   getCaminhoConfig,
-  createDefaultServo
+  createDefaultServo,
+  getMaxServos
 } from '../utils/characterCalculations';
-import { DIE_STEPS } from '../utils/diceRoller';
+import { DIE_STEPS, executeRoll } from '../utils/diceRoller';
 
 const ROMAN_NUMERALS = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
 
@@ -71,7 +72,8 @@ const PERICIAS_KEYS = [
 export default function CharacterSheet({
   character,
   onChange,
-  onQuickRoll
+  onQuickRoll,
+  onAddRoll
 }) {
   const photoInputRef = useRef(null);
 
@@ -98,7 +100,8 @@ export default function CharacterSheet({
   };
 
   const servosList = character.servos || [];
-  const canAddServo = servosList.length < 6;
+  const maxServos = getMaxServos(character.atuacao);
+  const canAddServo = servosList.length < maxServos;
   const isVersado = (character.atuacao || '').toLowerCase() === 'versado';
 
   // Field update helper
@@ -385,7 +388,7 @@ export default function CharacterSheet({
 
   // Servos Handlers
   const handleAddServo = () => {
-    if (servosList.length >= 6) return;
+    if (servosList.length >= maxServos) return;
     const newServo = createDefaultServo(servosList.length + 1);
     updateField('servos', [...servosList, newServo]);
     setExpandedServos(prev => ({ ...prev, [newServo.id]: true }));
@@ -423,10 +426,69 @@ export default function CharacterSheet({
       ...updated[servoIndex],
       ataques: [
         ...atks,
-        { id: `atk_${Date.now()}`, nome: "Ataque", dadoAtaque: "1D6", dadoDano: "1D6" }
+        {
+          id: `atk_${Date.now()}`,
+          nome: "Novo Ataque",
+          atributo: "forca",
+          pericia: "esforco",
+          bonusDice: [],
+          bonusMod: 0,
+          damageType: "alto"
+        }
       ]
     };
     updateField('servos', updated);
+  };
+
+  const handleRollServoAttack = (servo, atk) => {
+    const attrKey = atk.atributo || 'forca';
+    const perKey = atk.pericia || 'esforco';
+    const attrObj = ATRIBUTOS_KEYS.find(a => a.id === attrKey);
+    const perObj = PERICIAS_KEYS.find(p => p.id === perKey);
+    const atributoDie = servo.atributos?.[attrKey] || '1D4';
+    const periciaDie = servo.pericias?.[perKey] || '1D4';
+    const bonusDice = Array.isArray(atk.bonusDice) ? atk.bonusDice : [];
+    const bonusModifier = parseInt(atk.bonusMod, 10) || 0;
+    const damageType = atk.damageType === 'baixo' ? 'baixo' : 'alto';
+
+    const result = executeRoll({
+      title: `Servo ${servo.nome || 'Servo'}: ${atk.nome || 'Ataque'}`,
+      periciaName: perObj?.nome || perKey,
+      atributoName: attrObj?.nome || attrKey,
+      periciaDie,
+      atributoDie,
+      bonusDice,
+      bonusModifier,
+      dt: null,
+      karmaAtual: character?.karmaAtual || 'Neutro'
+    });
+
+    const rolledValues = (result.diceRolled || []).map(d => Number(d.value) || 0);
+    const danoCausado = rolledValues.length > 0
+      ? (damageType === 'baixo' ? Math.min(...rolledValues) : Math.max(...rolledValues))
+      : 0;
+
+    const attackRollResult = {
+      ...result,
+      isAttack: true,
+      damageType,
+      danoCausado,
+      servoName: servo.nome || 'Servo'
+    };
+
+    if (onAddRoll) {
+      onAddRoll(attackRollResult);
+    } else if (onQuickRoll) {
+      onQuickRoll({
+        title: attackRollResult.title,
+        periciaName: perObj?.nome || perKey,
+        atributoName: attrObj?.nome || attrKey,
+        periciaDie,
+        atributoDie,
+        bonusDice,
+        bonusModifier
+      });
+    }
   };
 
   const handleUpdateServoAttack = (servoIndex, atkIndex, field, value) => {

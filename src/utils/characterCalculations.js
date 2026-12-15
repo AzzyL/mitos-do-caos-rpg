@@ -85,13 +85,21 @@ export const INITIAL_CHARACTER = {
   servos: []
 };
 
+// Limite de servos conforme Atuação (Versado: 6; demais: 2)
+export function getMaxServos(atuacao) {
+  return (atuacao || '').toLowerCase() === 'versado' ? 6 : 2;
+}
+
 // Helper para criar um novo Servo com a estrutura completa
 export function createDefaultServo(index = 1) {
   return {
     id: `servo_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
     nome: `Servo #${index}`,
+    tipo: "Atacante",
+    subtipo: "",
     aparencia: "",
     objetivoBuff: "",
+    suporteBonus: "",
     elemento: "",
     nivel: 1,
     existenciaAtual: 10,
@@ -115,7 +123,15 @@ export function createDefaultServo(index = 1) {
       sentidos: "1D4"
     },
     ataques: [
-      { id: `atk_${Date.now()}_1`, nome: "Ataque Básico", dadoAtaque: "1D6", dadoDano: "1D6" }
+      {
+        id: `atk_${Date.now()}_1`,
+        nome: "Ataque Básico",
+        atributo: "forca",
+        pericia: "esforco",
+        bonusDice: [],
+        bonusMod: 0,
+        damageType: "alto"
+      }
     ]
   };
 }
